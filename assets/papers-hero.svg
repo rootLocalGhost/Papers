@@ -1,0 +1,199 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850 420" width="100%" height="100%">
+  <defs>
+    <!-- Background Canvas Gradient -->
+    <linearGradient id="hero-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#09131C" />
+      <stop offset="50%" stop-color="#0F1D2A" />
+      <stop offset="100%" stop-color="#0B1724" />
+    </linearGradient>
+
+    <!-- Teal Ambient Glow -->
+    <radialGradient id="teal-glow" cx="25%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#0D9488" stop-opacity="0.30" />
+      <stop offset="100%" stop-color="#0D9488" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Emerald Ambient Glow -->
+    <radialGradient id="emerald-glow" cx="80%" cy="75%" r="60%">
+      <stop offset="0%" stop-color="#059669" stop-opacity="0.25" />
+      <stop offset="100%" stop-color="#059669" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Logo Container Gradient -->
+    <linearGradient id="logo-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0D9488" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+
+    <!-- Front Sheet Gradient -->
+    <linearGradient id="sheet-front" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#ECFDF5" />
+    </linearGradient>
+
+    <!-- Image Accent Gradient -->
+    <linearGradient id="img-accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0EA5E9" />
+      <stop offset="100%" stop-color="#10B981" />
+    </linearGradient>
+
+    <!-- UI Card Glass Gradient -->
+    <linearGradient id="ui-card-bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#152434" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#0D1926" stop-opacity="0.98" />
+    </linearGradient>
+
+    <!-- Drop Shadows -->
+    <filter id="shadow-card" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000000" flood-opacity="0.5" />
+    </filter>
+    <filter id="shadow-logo" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#0D9488" flood-opacity="0.35" />
+    </filter>
+  </defs>
+
+  <!-- Canvas Base -->
+  <rect width="850" height="420" rx="24" fill="url(#hero-bg)" />
+  <rect width="850" height="420" rx="24" fill="url(#teal-glow)" />
+  <rect width="850" height="420" rx="24" fill="url(#emerald-glow)" />
+  <rect width="850" height="420" rx="24" fill="none" stroke="#0D9488" stroke-opacity="0.25" stroke-width="2" />
+
+  <!-- Grid Background Pattern -->
+  <g opacity="0.05" stroke="#FFFFFF" stroke-width="1">
+    <line x1="0" y1="70" x2="850" y2="70" />
+    <line x1="0" y1="140" x2="850" y2="140" />
+    <line x1="0" y1="210" x2="850" y2="210" />
+    <line x1="0" y1="280" x2="850" y2="280" />
+    <line x1="0" y1="350" x2="850" y2="350" />
+    <line x1="140" y1="0" x2="140" y2="420" />
+    <line x1="280" y1="0" x2="280" y2="420" />
+    <line x1="420" y1="0" x2="420" y2="420" />
+    <line x1="560" y1="0" x2="560" y2="420" />
+    <line x1="700" y1="0" x2="700" y2="420" />
+  </g>
+
+  <!-- Left Side: App Icon & Brand Titles -->
+  <g transform="translate(54, 60)">
+    <!-- App Logo Icon Frame -->
+    <g filter="url(#shadow-logo)">
+      <!-- Logo Container Box -->
+      <rect x="0" y="0" width="140" height="140" rx="34" fill="url(#logo-bg)" />
+      <rect x="2" y="2" width="136" height="136" rx="32" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2" />
+
+      <!-- Inner Stacked Vector Graphic (scaled within logo box) -->
+      <g transform="translate(70, 70) scale(0.25) translate(-256, -256)">
+        <!-- Sheet 1 (Back document sheet, rotated -7 deg) -->
+        <g transform="rotate(-7 256 270)">
+          <rect x="148" y="128" width="184" height="236" rx="24" fill="#FFFFFF" opacity="0.35" />
+        </g>
+        <!-- Sheet 2 (Middle document sheet, rotated 4 deg) -->
+        <g transform="rotate(4 256 270)">
+          <rect x="164" y="132" width="184" height="236" rx="24" fill="#FFFFFF" opacity="0.6" />
+        </g>
+        <!-- Sheet 3 (Front main document sheet) -->
+        <rect x="160" y="144" width="192" height="240" rx="26" fill="url(#sheet-front)" />
+        <!-- Rendered Image Frame -->
+        <rect x="180" y="164" width="152" height="124" rx="16" fill="url(#img-accent)" />
+        <!-- Sun Circle -->
+        <circle cx="298" cy="196" r="14" fill="#FEF08A" />
+        <!-- Mountain Peaks -->
+        <path d="M 180 272 L 236 212 L 284 264 L 284 288 L 196 288 C 187 288 180 281 180 272 Z" fill="#FFFFFF" opacity="0.55" />
+        <path d="M 224 288 L 274 226 L 332 276 C 332 283 325 288 316 288 Z" fill="#FFFFFF" opacity="0.95" />
+        <!-- Text Lines -->
+        <rect x="180" y="308" width="104" height="14" rx="7" fill="#0D9488" opacity="0.85" />
+        <rect x="180" y="334" width="152" height="14" rx="7" fill="#0D9488" opacity="0.35" />
+        <rect x="180" y="356" width="120" height="14" rx="7" fill="#0D9488" opacity="0.35" />
+      </g>
+    </g>
+
+    <!-- Version Pill Badge -->
+    <g transform="translate(160, 10)">
+      <rect width="84" height="28" rx="14" fill="#059669" fill-opacity="0.25" stroke="#10B981" stroke-opacity="0.6" stroke-width="1.5" />
+      <text x="42" y="18" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="700" fill="#34D399" text-anchor="middle">v1.0.0</text>
+    </g>
+
+    <!-- App Title & Tagline -->
+    <text x="160" y="70" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="44" font-weight="800" fill="#FFFFFF" letter-spacing="-0.5">Papers</text>
+    <text x="160" y="98" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="600" fill="#2DD4BF">Document Viewer &amp; Page Exporter</text>
+    <text x="160" y="122" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="400" fill="#94A3B8">Material 3 Expressive • 100% Offline • High-DPI Exporter</text>
+
+    <!-- Feature Pills Grid -->
+    <g transform="translate(0, 172)">
+      <!-- Pill 1: Formats -->
+      <g transform="translate(0, 0)">
+        <rect width="210" height="34" rx="17" fill="#1E293B" fill-opacity="0.8" stroke="#334155" stroke-width="1" />
+        <circle cx="20" cy="17" r="5" fill="#38BDF8" />
+        <text x="34" y="22" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#E2E8F0">PDF • DOCX • TXT • HTML • IMG</text>
+      </g>
+
+      <!-- Pill 2: High DPI -->
+      <g transform="translate(222, 0)">
+        <rect width="168" height="34" rx="17" fill="#1E293B" fill-opacity="0.8" stroke="#334155" stroke-width="1" />
+        <circle cx="20" cy="17" r="5" fill="#10B981" />
+        <text x="34" y="22" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#E2E8F0">150 / 200 / 300 DPI Export</text>
+      </g>
+
+      <!-- Pill 3: Offline Privacy -->
+      <g transform="translate(0, 46)">
+        <rect width="156" height="34" rx="17" fill="#1E293B" fill-opacity="0.8" stroke="#334155" stroke-width="1" />
+        <circle cx="20" cy="17" r="5" fill="#F472B6" />
+        <text x="34" y="22" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#E2E8F0">100% On-Device Privacy</text>
+      </g>
+
+      <!-- Pill 4: M3 Expressive -->
+      <g transform="translate(168, 46)">
+        <rect width="222" height="34" rx="17" fill="#1E293B" fill-opacity="0.8" stroke="#334155" stroke-width="1" />
+        <circle cx="20" cy="17" r="5" fill="#A78BFA" />
+        <text x="34" y="22" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#E2E8F0">Jetpack Compose &amp; Material 3</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- Right Side: Minimal UI Preview Card -->
+  <g transform="translate(470, 50)" filter="url(#shadow-card)">
+    <!-- Card Frame -->
+    <rect width="330" height="320" rx="24" fill="url(#ui-card-bg)" />
+    <rect width="330" height="320" rx="24" fill="none" stroke="#0D9488" stroke-opacity="0.35" stroke-width="1.5" />
+
+    <!-- Top Window Bar -->
+    <path d="M 0 24 C 0 10.745 10.745 0 24 0 L 306 0 C 319.255 0 330 10.745 330 24 L 330 46 L 0 46 Z" fill="#1B2E40" />
+    <circle cx="24" cy="23" r="5" fill="#EF4444" opacity="0.8" />
+    <circle cx="40" cy="23" r="5" fill="#F59E0B" opacity="0.8" />
+    <circle cx="56" cy="23" r="5" fill="#10B981" opacity="0.8" />
+    <text x="165" y="28" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#94A3B8" text-anchor="middle">Annual_Report_2026.pdf</text>
+
+    <!-- Inner Document Page Preview Card -->
+    <g transform="translate(30, 64)">
+      <!-- Page Card background -->
+      <rect width="270" height="200" rx="16" fill="#FFFFFF" />
+      <rect width="270" height="200" rx="16" fill="none" stroke="#CBD5E1" stroke-width="1" />
+
+      <!-- Page Card Header Badge -->
+      <rect x="16" y="16" width="70" height="20" rx="10" fill="#CCFBF1" />
+      <text x="51" y="30" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="10" font-weight="700" fill="#0D9488" text-anchor="middle">PAGE 1 / 12</text>
+
+      <!-- Page Checkbox Selected -->
+      <circle cx="242" cy="26" r="10" fill="#0D9488" />
+      <path d="M 237 26 L 240 29 L 247 22" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+
+      <!-- Image Accent Frame inside Page -->
+      <rect x="16" y="46" width="238" height="85" rx="10" fill="url(#img-accent)" />
+      <circle cx="220" cy="68" r="10" fill="#FEF08A" />
+      <path d="M 16 118 L 65 72 L 105 112 L 105 131 L 30 131 C 22 131 16 125 16 118 Z" fill="#FFFFFF" opacity="0.55" />
+      <path d="M 55 131 L 98 84 L 148 122 C 148 127 142 131 135 131 Z" fill="#FFFFFF" opacity="0.95" />
+
+      <!-- Document Content Lines inside Page -->
+      <rect x="16" y="142" width="160" height="10" rx="5" fill="#0D9488" opacity="0.85" />
+      <rect x="16" y="158" width="238" height="8" rx="4" fill="#0D9488" opacity="0.30" />
+      <rect x="16" y="172" width="190" height="8" rx="4" fill="#0D9488" opacity="0.30" />
+    </g>
+
+    <!-- Bottom Action Pill Bar -->
+    <g transform="translate(30, 276)">
+      <rect width="270" height="32" rx="16" fill="#0F172A" fill-opacity="0.9" stroke="#0D9488" stroke-width="1" />
+      <text x="20" y="20" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="600" fill="#2DD4BF">Export Selected Pages</text>
+      <rect x="190" y="5" width="70" height="22" rx="11" fill="#0D9488" />
+      <text x="225" y="19" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF" text-anchor="middle">300 DPI</text>
+    </g>
+  </g>
+</svg>
