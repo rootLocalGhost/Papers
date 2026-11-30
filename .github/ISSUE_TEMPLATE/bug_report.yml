@@ -1,0 +1,68 @@
+name: Bug Report
+description: Report a crash, rendering issue, or unexpected behavior in Papers
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue! Remember that Papers works 100% offline—please avoid attaching sensitive or private documents.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the bug.
+      placeholder: Tell us what you observed vs. what you expected...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: How can we reproduce the issue?
+      placeholder: |
+        1. Open a PDF / DOCX / TXT file
+        2. Select pages and tap Export
+        3. Observe...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: format
+    attributes:
+      label: Document / Export Format
+      options:
+        - PDF (.pdf)
+        - Word (.docx / .doc)
+        - Text / Markdown / Code (.txt, .md, .json, .csv, .xml)
+        - HTML (.html, .htm)
+        - Image (.png, .jpg, .webp)
+        - N/A (UI / Settings / Navigation)
+    validations:
+      required: true
+
+  - type: input
+    id: app_version
+    attributes:
+      label: App Version
+      description: Found in Settings -> About Papers (e.g. v1.0.0)
+      placeholder: v1.0.0
+    validations:
+      required: true
+
+  - type: input
+    id: device_android
+    attributes:
+      label: Device & Android Version
+      placeholder: e.g., Pixel 8, Android 15 (API 35)
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or Screenshots
+      description: Optional stack trace, logcat excerpt, or screenshots.
+      render: text

@@ -1,0 +1,29 @@
+name: Feature Request
+description: Suggest an enhancement or new capability for Papers
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Motivation
+      description: What workflow or limitation does this feature address?
+      placeholder: I'd like to...
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution
+      description: Describe how you envision this feature working within Material 3 Expressive & offline-first principles.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: privacy_check
+    attributes:
+      label: Offline & Privacy Alignment
+      options:
+        - label: This feature can work 100% locally without network permissions or telemetry.
+          required: true
