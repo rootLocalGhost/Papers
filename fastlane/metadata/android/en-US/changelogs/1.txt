@@ -1,0 +1,6 @@
+Initial release (v1.0.0):
+- Multi-format offline viewer for PDF, DOCX/DOC, TXT/MD/CSV/JSON/XML, HTML, and images
+- High-DPI page-to-image exporter (150/200/300 DPI) supporting PNG, JPEG, WEBP, rotation, scaling, and grayscale
+- Material 3 Expressive UI with dynamic color, 4 accent palettes, paper presets, and adaptive phone/tablet navigation
+- Recent documents history with pinning/search and MediaStore-backed Exports gallery
+- 100% offline architecture with zero declared Android permissions

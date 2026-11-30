@@ -1,0 +1,10 @@
+Papers is a privacy-first, 100% offline Android document viewer and high-DPI page-to-image converter built with Jetpack Compose and Material 3 Expressive UI.
+
+Key Features:
+- Multi-Format Document Engine: Open and browse PDF, Microsoft Word (.docx/.doc), Plain Text, Markdown, CSV, JSON, XML, HTML, and raster image files.
+- High-DPI Page Exporter: Select individual or all pages, rotate in 90-degree increments, scale (100%, 75%, 50%), optionally apply grayscale filtering, and export crisp PNG, JPEG, or WEBP images at 150, 200, or 300 DPI to Pictures/Papers/.
+- Material 3 Expressive Design: Supports Android 12+ dynamic color (Monet), four curated accent palettes (Indigo Violet, Ocean Teal, Forest Emerald, Terracotta Coral), Light/Dark/System modes, spring motion physics, and Reduced Motion accessibility.
+- Paper & Reading Presets: Customize text and HTML rendering with Crisp White, Warm Sepia, or Dark Paper themes and adjustable font sizes.
+- Adaptive Layouts: Floating pill bottom navigation bar on phones and Navigation Rail on tablets and foldables.
+- Recent History & Exports Gallery: Pin frequently used documents, search and filter by type, and preview, share, or delete exported images right inside the app.
+- Zero Permissions & Zero Telemetry: Declares no network or storage permissions. Uses Android Storage Access Framework (SAF) and scoped MediaStore for complete on-device privacy.
