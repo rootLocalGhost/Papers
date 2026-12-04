@@ -97,11 +97,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import android.content.ClipData
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.papers.model.AccentPalette
@@ -126,7 +127,7 @@ fun SettingsScreen(
 ) {
     val haptics = LocalHapticFeedback.current
     val hapticsEnabled = LocalHapticsEnabled.current
-    val clipboardManager = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
     val settings by viewModel.settings.collectAsStateWithLifecycle()
 
     var showClearConfirmDialog by remember { mutableStateOf(false) }
@@ -947,8 +948,8 @@ fun SettingsScreen(
                                 trailingContent = {
                                     IconButton(
                                         onClick = {
-                                            clipboardManager.setText(AnnotatedString(fullPath))
                                             coroutineScope.launch {
+                                                clipboard.setClipEntry(ClipData.newPlainText("Export Directory", fullPath).toClipEntry())
                                                 snackbarHostState.showSnackbar("Directory path copied to clipboard")
                                             }
                                         }
@@ -1203,8 +1204,8 @@ fun SettingsScreen(
                                 onClick = {
                                     performHaptic()
                                     val appInfo = "Papers v1.0.0 (Build 1)\nAndroid SDK: ${Build.VERSION.SDK_INT}\nDevice: ${Build.MANUFACTURER} ${Build.MODEL}"
-                                    clipboardManager.setText(AnnotatedString(appInfo))
                                     coroutineScope.launch {
+                                        clipboard.setClipEntry(ClipData.newPlainText("App Info", appInfo).toClipEntry())
                                         snackbarHostState.showSnackbar("App & device info copied to clipboard")
                                     }
                                 },
