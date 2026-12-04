@@ -1,9 +1,15 @@
 package com.example.papers.ui.components
 
-import androidx.compose.animation.core.*
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -12,15 +18,17 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 
 /**
- * Modern Stacked Papers + Rendered Image Frame Logo for Papers App.
- * Renders the exact SVG vector geometry with gradient background, rotated background document sheets,
- * rendered mountain/sun frame, and document paragraph lines.
+ * Theme-aware Stacked Papers + Rendered Image Frame Logo for Papers App.
+ * Dynamically adapts all container, sheet, landscape, and line colors to the active
+ * Material 3 ColorScheme (system Light/Dark mode, Android 12+ Monet dynamic color,
+ * and user-selected accent palettes).
  */
 @Composable
 fun DynamicAppIcon(
@@ -32,6 +40,27 @@ fun DynamicAppIcon(
     imageFrameAlphaOverride: Float? = null,
     imageFrameScaleOverride: Float? = null
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+    val isLightTheme = colorScheme.surface.luminance() > 0.5f
+
+    val containerStart = colorScheme.primary
+    val containerEnd = lerp(colorScheme.primary, colorScheme.secondary, 0.55f)
+    val containerBorder = colorScheme.onPrimary.copy(alpha = if (isLightTheme) 0.22f else 0.18f)
+
+    val sheetColor = colorScheme.surfaceContainerLowest
+    val frontSheetStart = if (isLightTheme) colorScheme.surfaceContainerLowest else colorScheme.surfaceContainerLow
+    val frontSheetEnd = if (isLightTheme) {
+        lerp(colorScheme.surfaceContainerLowest, colorScheme.primaryContainer, 0.35f)
+    } else {
+        colorScheme.surfaceContainer
+    }
+
+    val imageFrameStart = if (isLightTheme) colorScheme.secondary else colorScheme.primaryContainer
+    val imageFrameEnd = if (isLightTheme) colorScheme.tertiary else colorScheme.tertiaryContainer
+    val sunColor = if (isLightTheme) colorScheme.tertiaryContainer else colorScheme.primary
+    val mountainColor = if (isLightTheme) colorScheme.onSecondary else colorScheme.onPrimaryContainer
+    val lineColor = colorScheme.primary
+
     val infiniteTransition = rememberInfiniteTransition(label = "logo_ambient")
     val ambientProgress by infiniteTransition.animateFloat(
         initialValue = 0f,
@@ -60,10 +89,10 @@ fun DynamicAppIcon(
             withTransform({
                 scale(scaleX = scaleX, scaleY = scaleY, pivot = Offset.Zero)
             }) {
-                // 1. Outer Container Box (Teal-to-Emerald Gradient)
+                // 1. Outer Container Box (Theme-derived Primary-to-Secondary Gradient)
                 if (showContainer) {
                     val bgBrush = Brush.linearGradient(
-                        colors = listOf(Color(0xFF0D9488), Color(0xFF059669)),
+                        colors = listOf(containerStart, containerEnd),
                         start = Offset(0f, 0f),
                         end = Offset(512f, 512f)
                     )
@@ -74,9 +103,9 @@ fun DynamicAppIcon(
                         cornerRadius = CornerRadius(112f, 112f)
                     )
 
-                    // Inner Highlight Border Line (opacity 0.18)
+                    // Inner Highlight Border Line
                     drawRoundRect(
-                        color = Color.White.copy(alpha = 0.18f),
+                        color = containerBorder,
                         topLeft = Offset(28f, 28f),
                         size = Size(456f, 456f),
                         cornerRadius = CornerRadius(108f, 108f),
@@ -89,7 +118,7 @@ fun DynamicAppIcon(
                     rotate(degrees = backSheetRot, pivot = Offset(256f, 270f))
                 }) {
                     drawRoundRect(
-                        color = Color.White.copy(alpha = 0.35f),
+                        color = sheetColor.copy(alpha = 0.35f),
                         topLeft = Offset(148f, 128f),
                         size = Size(184f, 236f),
                         cornerRadius = CornerRadius(24f, 24f)
@@ -101,7 +130,7 @@ fun DynamicAppIcon(
                     rotate(degrees = middleSheetRot, pivot = Offset(256f, 270f))
                 }) {
                     drawRoundRect(
-                        color = Color.White.copy(alpha = 0.60f),
+                        color = sheetColor.copy(alpha = 0.60f),
                         topLeft = Offset(164f, 132f),
                         size = Size(184f, 236f),
                         cornerRadius = CornerRadius(24f, 24f)
@@ -110,7 +139,7 @@ fun DynamicAppIcon(
 
                 // 4. Sheet 3 (Front main document sheet, straight 0 deg)
                 val sheetFrontBrush = Brush.verticalGradient(
-                    colors = listOf(Color(0xFFFFFFFF), Color(0xFFECFDF5)),
+                    colors = listOf(frontSheetStart, frontSheetEnd),
                     startY = 144f,
                     endY = 384f
                 )
@@ -125,9 +154,8 @@ fun DynamicAppIcon(
                 withTransform({
                     scale(scaleX = imgScale, scaleY = imgScale, pivot = Offset(256f, 226f))
                 }) {
-                    // Image Accent Background
                     val imgAccentBrush = Brush.linearGradient(
-                        colors = listOf(Color(0xFF0EA5E9), Color(0xFF10B981)),
+                        colors = listOf(imageFrameStart, imageFrameEnd),
                         start = Offset(180f, 164f),
                         end = Offset(332f, 288f)
                     )
@@ -139,9 +167,9 @@ fun DynamicAppIcon(
                         alpha = imgAlpha
                     )
 
-                    // Sun Circle (#FEF08A)
+                    // Sun Circle
                     drawCircle(
-                        color = Color(0xFFFEF08A),
+                        color = sunColor,
                         radius = 14f,
                         center = Offset(298f, 196f),
                         alpha = imgAlpha
@@ -159,7 +187,7 @@ fun DynamicAppIcon(
                     }
                     drawPath(
                         path = leftPeakPath,
-                        color = Color.White.copy(alpha = 0.55f * imgAlpha)
+                        color = mountainColor.copy(alpha = 0.55f * imgAlpha)
                     )
 
                     // Right Mountain Peak (Opacity 0.95)
@@ -172,25 +200,25 @@ fun DynamicAppIcon(
                     }
                     drawPath(
                         path = rightPeakPath,
-                        color = Color.White.copy(alpha = 0.95f * imgAlpha)
+                        color = mountainColor.copy(alpha = 0.95f * imgAlpha)
                     )
                 }
 
-                // 6. Text / Paragraph Lines (Teal #0D9488 with opacities)
+                // 6. Text / Paragraph Lines
                 drawRoundRect(
-                    color = Color(0xFF0D9488).copy(alpha = 0.85f),
+                    color = lineColor.copy(alpha = 0.85f),
                     topLeft = Offset(180f, 308f),
                     size = Size(104f, 14f),
                     cornerRadius = CornerRadius(7f, 7f)
                 )
                 drawRoundRect(
-                    color = Color(0xFF0D9488).copy(alpha = 0.35f),
+                    color = lineColor.copy(alpha = 0.35f),
                     topLeft = Offset(180f, 334f),
                     size = Size(152f, 14f),
                     cornerRadius = CornerRadius(7f, 7f)
                 )
                 drawRoundRect(
-                    color = Color(0xFF0D9488).copy(alpha = 0.35f),
+                    color = lineColor.copy(alpha = 0.35f),
                     topLeft = Offset(180f, 356f),
                     size = Size(120f, 14f),
                     cornerRadius = CornerRadius(7f, 7f)

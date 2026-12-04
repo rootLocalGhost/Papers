@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+
+    <!-- Scaled 0.56 around center (256, 256) to fit cleanly within Android 12+ splash safe circle -->
+    <group
+        android:pivotX="256"
+        android:pivotY="256"
+        android:scaleX="0.56"
+        android:scaleY="0.56">
+
+        <!-- Outer Container Box (System Accent1 -> Accent2 Gradient) -->
+        <path
+            android:pathData="M 136,24 L 376,24 A 112,112 0 0,1 488,136 L 488,376 A 112,112 0 0,1 376,488 L 136,488 A 112,112 0 0,1 24,376 L 24,136 A 112,112 0 0,1 136,24 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:endX="512"
+                    android:endY="512"
+                    android:startX="0"
+                    android:startY="0"
+                    android:type="linear">
+                    <item android:color="@android:color/system_accent1_600" android:offset="0.0" />
+                    <item android:color="@android:color/system_accent2_600" android:offset="1.0" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Sheet 1 (Back document sheet, rotated -7 deg) -->
+        <group
+            android:pivotX="256"
+            android:pivotY="270"
+            android:rotation="-7">
+            <path
+                android:fillAlpha="0.35"
+                android:fillColor="@android:color/system_neutral1_10"
+                android:pathData="M 172,128 L 308,128 A 24,24 0 0,1 332,152 L 332,340 A 24,24 0 0,1 308,364 L 172,364 A 24,24 0 0,1 148,340 L 148,152 A 24,24 0 0,1 172,128 Z" />
+        </group>
+
+        <!-- Sheet 2 (Middle document sheet, rotated 4 deg) -->
+        <group
+            android:pivotX="256"
+            android:pivotY="270"
+            android:rotation="4">
+            <path
+                android:fillAlpha="0.6"
+                android:fillColor="@android:color/system_neutral1_10"
+                android:pathData="M 188,132 L 324,132 A 24,24 0 0,1 348,156 L 348,344 A 24,24 0 0,1 324,368 L 188,368 A 24,24 0 0,1 164,344 L 164,156 A 24,24 0 0,1 188,132 Z" />
+        </group>
+
+        <!-- Sheet 3 (Front document sheet) -->
+        <path
+            android:pathData="M 186,144 L 326,144 A 26,26 0 0,1 352,170 L 352,358 A 26,26 0 0,1 326,384 L 186,384 A 26,26 0 0,1 160,358 L 160,170 A 26,26 0 0,1 186,144 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:endX="160"
+                    android:endY="384"
+                    android:startX="160"
+                    android:startY="144"
+                    android:type="linear">
+                    <item android:color="@android:color/system_neutral1_0" android:offset="0.0" />
+                    <item android:color="@android:color/system_accent1_50" android:offset="1.0" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Rendered Image Frame -->
+        <path
+            android:pathData="M 196,164 L 316,164 A 16,16 0 0,1 332,180 L 332,272 A 16,16 0 0,1 316,288 L 196,288 A 16,16 0 0,1 180,272 L 180,180 A 16,16 0 0,1 196,164 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:endX="332"
+                    android:endY="288"
+                    android:startX="180"
+                    android:startY="164"
+                    android:type="linear">
+                    <item android:color="@android:color/system_accent2_500" android:offset="0.0" />
+                    <item android:color="@android:color/system_accent3_500" android:offset="1.0" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Sun Circle -->
+        <path
+            android:fillColor="@android:color/system_accent3_100"
+            android:pathData="M 298,182 A 14,14 0 1,1 297.99,182 Z" />
+
+        <!-- Left Mountain Peak -->
+        <path
+            android:fillAlpha="0.55"
+            android:fillColor="@android:color/system_neutral1_0"
+            android:pathData="M 180,272 L 236,212 L 284,264 L 284,288 L 196,288 C 187,288 180,281 180,272 Z" />
+
+        <!-- Right Mountain Peak -->
+        <path
+            android:fillAlpha="0.95"
+            android:fillColor="@android:color/system_neutral1_0"
+            android:pathData="M 224,288 L 274,226 L 332,276 C 332,283 325,288 316,288 Z" />
+
+        <!-- Text / Paragraph Lines -->
+        <path
+            android:fillAlpha="0.85"
+            android:fillColor="@android:color/system_accent1_600"
+            android:pathData="M 187,308 L 277,308 A 7,7 0 0,1 284,315 A 7,7 0 0,1 277,322 L 187,322 A 7,7 0 0,1 180,315 A 7,7 0 0,1 187,308 Z" />
+        <path
+            android:fillAlpha="0.35"
+            android:fillColor="@android:color/system_accent1_600"
+            android:pathData="M 187,334 L 325,334 A 7,7 0 0,1 332,341 A 7,7 0 0,1 325,348 L 187,348 A 7,7 0 0,1 180,341 A 7,7 0 0,1 187,334 Z" />
+        <path
+            android:fillAlpha="0.35"
+            android:fillColor="@android:color/system_accent1_600"
+            android:pathData="M 187,356 L 293,356 A 7,7 0 0,1 300,363 A 7,7 0 0,1 293,370 L 187,370 A 7,7 0 0,1 180,363 A 7,7 0 0,1 187,356 Z" />
+
+    </group>
+</vector>

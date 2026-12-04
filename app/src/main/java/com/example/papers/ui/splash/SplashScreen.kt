@@ -40,9 +40,9 @@ fun SplashScreen(
     // Fade and scale progress for rendered mountain/sun image frame: 0f -> 1f
     val imageFrameProgress = remember { Animatable(0f) }
 
-    // Overall splash screen scale and alpha entry
-    val overallScale = remember { Animatable(0.75f) }
-    val overallAlpha = remember { Animatable(0f) }
+    // Overall splash screen scale and alpha entry (start visible for seamless OS splash handoff)
+    val overallScale = remember { Animatable(0.88f) }
+    val overallAlpha = remember { Animatable(0.92f) }
 
     LaunchedEffect(Unit) {
         launch {

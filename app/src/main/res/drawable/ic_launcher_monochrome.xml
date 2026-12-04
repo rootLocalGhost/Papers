@@ -2,31 +2,50 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="256"
-    android:viewportHeight="256">
+    android:viewportWidth="512"
+    android:viewportHeight="512">
 
-    <!-- Monochrome Back sheet -->
-    <path
-        android:fillColor="#000000"
-        android:pathData="M 102,46 L 166,46 C 178,46 186,54 186,66 L 186,92 L 102,92 Z" />
+    <group
+        android:pivotX="256"
+        android:pivotY="256"
+        android:scaleX="0.88"
+        android:scaleY="0.88"
+        android:translateY="-6">
 
-    <!-- Monochrome Loop bottom -->
-    <path
-        android:fillColor="#000000"
-        android:pathData="M 88,122 L 152,122 C 176,122 194,106 194,86 L 194,114 C 194,139 174,156 148,156 L 88,156 Z" />
+        <!-- Sheet 1 (Back document sheet, rotated -7 deg) -->
+        <group
+            android:pivotX="256"
+            android:pivotY="270"
+            android:rotation="-7">
+            <path
+                android:fillAlpha="0.35"
+                android:fillColor="#FF000000"
+                android:pathData="M 172,128 L 308,128 A 24,24 0 0,1 332,152 L 332,340 A 24,24 0 0,1 308,364 L 172,364 A 24,24 0 0,1 148,340 L 148,152 A 24,24 0 0,1 172,128 Z" />
+        </group>
 
-    <!-- Monochrome Spine -->
-    <path
-        android:fillColor="#000000"
-        android:pathData="M 72,86 C 72,67 86,54 106,54 L 106,184 C 106,198 95,208 82,208 C 76,208 72,204 72,197 Z" />
+        <!-- Sheet 2 (Middle document sheet, rotated 4 deg) -->
+        <group
+            android:pivotX="256"
+            android:pivotY="270"
+            android:rotation="4">
+            <path
+                android:fillAlpha="0.6"
+                android:fillColor="#FF000000"
+                android:pathData="M 188,132 L 324,132 A 24,24 0 0,1 348,156 L 348,344 A 24,24 0 0,1 324,368 L 188,368 A 24,24 0 0,1 164,344 L 164,156 A 24,24 0 0,1 188,132 Z" />
+        </group>
 
-    <!-- Monochrome Loop top -->
-    <path
-        android:fillColor="#000000"
-        android:pathData="M 72,90 C 72,67 88,54 112,54 L 154,54 C 178,54 194,69 194,90 C 194,108 179,122 156,122 L 156,98 C 156,92 151,88 144,88 L 106,88 C 88,88 77,97 72,112 Z" />
+        <!-- Sheet 3 (Front sheet with evenOdd cutouts for image frame and paragraph lines) -->
+        <path
+            android:fillColor="#FF000000"
+            android:fillType="evenOdd"
+            android:pathData="
+                M 186,144 L 326,144 A 26,26 0 0,1 352,170 L 352,358 A 26,26 0 0,1 326,384 L 186,384 A 26,26 0 0,1 160,358 L 160,170 A 26,26 0 0,1 186,144 Z
+                M 196,164 L 316,164 A 16,16 0 0,1 332,180 L 332,272 A 16,16 0 0,1 316,288 L 196,288 A 16,16 0 0,1 180,272 L 180,180 A 16,16 0 0,1 196,164 Z
+                M 298,182 A 14,14 0 1,1 297.99,182 Z
+                M 180,272 L 236,212 L 274,254 L 296,232 L 332,276 C 332,283 325,288 316,288 L 196,288 C 187,288 180,281 180,272 Z
+                M 187,308 L 277,308 A 7,7 0 0,1 284,315 A 7,7 0 0,1 277,322 L 187,322 A 7,7 0 0,1 180,315 A 7,7 0 0,1 187,308 Z
+                M 187,334 L 325,334 A 7,7 0 0,1 332,341 A 7,7 0 0,1 325,348 L 187,348 A 7,7 0 0,1 180,341 A 7,7 0 0,1 187,334 Z
+                M 187,356 L 293,356 A 7,7 0 0,1 300,363 A 7,7 0 0,1 293,370 L 187,370 A 7,7 0 0,1 180,363 A 7,7 0 0,1 187,356 Z" />
 
-    <!-- Monochrome Folded ear corner -->
-    <path
-        android:fillColor="#000000"
-        android:pathData="M 164,54 L 194,84 L 172,84 C 167,84 164,81 164,76 Z" />
+    </group>
 </vector>
