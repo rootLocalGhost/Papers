@@ -157,6 +157,92 @@ class ImageExporter(private val context: Context) {
     }
 
     /**
+     * Streams page export one page at a time so large multi-page PDFs never hold
+     * dozens of high-DPI bitmaps in memory simultaneously.
+     */
+    fun savePagesStreaming(
+        pageIndices: List<Int>,
+        rotations: Map<Int, Int>,
+        docFileName: String,
+        settings: ConversionSettings,
+        renderPageBitmap: (pageIndex: Int) -> Bitmap?,
+        onProgress: (completed: Int, total: Int) -> Unit = { _, _ -> }
+    ): ExportResult {
+        val cleanDocName = cleanFileName(docFileName)
+        val savedUris = mutableListOf<Uri>()
+        val subfolder = if (settings.customSubfolder.isNotBlank()) {
+            "Papers/${settings.customSubfolder.trim('/', ' ')}"
+        } else {
+            "Papers"
+        }
+        val relativePath = "Pictures/$subfolder"
+        val ext = settings.format.extension
+        val mime = settings.format.mimeType
+        val compressFormat = resolveCompressFormat(settings.format)
+        val quality = if (settings.format == ImageFormat.PNG) 100 else settings.jpegQuality
+        val resolver = context.contentResolver
+        val total = pageIndices.size
+
+        for ((idx, pageIndex) in pageIndices.withIndex()) {
+            onProgress(idx + 1, total)
+            val rawBitmap = renderPageBitmap(pageIndex) ?: continue
+            val rotationAngle = rotations[pageIndex] ?: 0
+            val processedBitmap = processBitmap(
+                sourceBitmap = rawBitmap,
+                rotationAngle = rotationAngle,
+                scalePercent = settings.scalePercent,
+                grayscale = settings.grayscale
+            )
+            val pageNumber = pageIndex + 1
+            val baseName = buildBaseFileName(cleanDocName, pageNumber, settings.zeroPadPageNumbers)
+            val uniqueFileName = generateUniqueMediaStoreFileName(baseName, ext, relativePath)
+
+            val contentValues = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, uniqueFileName)
+                put(MediaStore.Images.Media.MIME_TYPE, mime)
+                put(MediaStore.Images.Media.RELATIVE_PATH, relativePath)
+                put(MediaStore.Images.Media.IS_PENDING, 1)
+            }
+
+            val imageUri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
+            if (imageUri != null) {
+                try {
+                    resolver.openOutputStream(imageUri)?.use { out ->
+                        processedBitmap.compress(compressFormat, quality, out)
+                    }
+                    contentValues.clear()
+                    contentValues.put(MediaStore.Images.Media.IS_PENDING, 0)
+                    resolver.update(imageUri, contentValues, null, null)
+                    savedUris.add(imageUri)
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                    try { resolver.delete(imageUri, null, null) } catch (_: Exception) {}
+                } finally {
+                    if (processedBitmap != rawBitmap && !processedBitmap.isRecycled) {
+                        processedBitmap.recycle()
+                    }
+                    if (!rawBitmap.isRecycled) {
+                        rawBitmap.recycle()
+                    }
+                }
+            } else {
+                if (processedBitmap != rawBitmap && !processedBitmap.isRecycled) {
+                    processedBitmap.recycle()
+                }
+                if (!rawBitmap.isRecycled) {
+                    rawBitmap.recycle()
+                }
+            }
+        }
+
+        return ExportResult(
+            savedCount = savedUris.size,
+            savedUris = savedUris,
+            outputFolderPath = relativePath
+        )
+    }
+
+    /**
      * Saves converted bitmaps to temporary cache and generates an ACTION_SEND
      * or ACTION_SEND_MULTIPLE intent for direct sharing.
      */

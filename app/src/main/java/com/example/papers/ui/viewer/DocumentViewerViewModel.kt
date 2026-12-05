@@ -16,10 +16,15 @@ import com.example.papers.storage.PageExportItem
 import com.example.papers.storage.RecentDocumentsStore
 import com.example.papers.storage.SettingsStore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 @Immutable
@@ -43,6 +48,8 @@ class DocumentViewerViewModel(application: Application) : AndroidViewModel(appli
     private val recentStore = RecentDocumentsStore.getInstance(application)
     private val settingsStore = SettingsStore.getInstance(application)
     private var documentEngine: DocumentEngine? = null
+    private var loadJob: Job? = null
+    private val renderMutex = Mutex()
 
     private val _uiState = MutableStateFlow(ViewerUiState())
     val uiState: StateFlow<ViewerUiState> = _uiState.asStateFlow()
@@ -64,23 +71,32 @@ class DocumentViewerViewModel(application: Application) : AndroidViewModel(appli
     }
 
     fun loadDocument(uri: Uri) {
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             _uiState.value = _uiState.value.copy(
                 isLoading = true,
                 loadingStatusMessage = "Opening document...",
-                errorMessage = null
+                errorMessage = null,
+                docInfo = null,
+                pageItems = emptyList()
             )
 
             withContext(Dispatchers.IO) {
                 try {
                     val appDefaults = settingsStore.settings.value
-                    val engine = DocumentEngine(getApplication())
-                    documentEngine = engine
-                    val info = engine.openDocument(
-                        uri = uri,
-                        paperStyle = appDefaults.paperStyle,
-                        textFontSizeSp = appDefaults.textFontSizeSp
-                    )
+                    val newEngine = DocumentEngine(getApplication())
+
+                    val info = renderMutex.withLock {
+                        documentEngine?.close()
+                        documentEngine = newEngine
+                        newEngine.openDocument(
+                            uri = uri,
+                            paperStyle = appDefaults.paperStyle,
+                            textFontSizeSp = appDefaults.textFontSizeSp
+                        )
+                    }
+
+                    currentCoroutineContext().ensureActive()
 
                     if (info == null || info.pageCount <= 0) {
                         _uiState.value = _uiState.value.copy(
@@ -100,16 +116,30 @@ class DocumentViewerViewModel(application: Application) : AndroidViewModel(appli
                         )
                     )
 
-                    // 1. Instantly create page skeleton items with exact aspect ratio
+                    // 1. Probe dimensions only for the initial batch so even 1,000+ page PDFs open instantly
+                    val probeLimit = minOf(info.pageCount, 24)
+                    val firstDim = renderMutex.withLock { newEngine.getPageDimensions(0) }
+                    val fallbackW = if (firstDim.first > 0) firstDim.first else 595
+                    val fallbackH = if (firstDim.second > 0) firstDim.second else 842
+
                     val initialItems = ArrayList<PageItem>(info.pageCount)
                     for (i in 0 until info.pageCount) {
-                        val (w, h) = engine.getPageDimensions(i)
+                        val (w, h) = if (i == 0) {
+                            firstDim
+                        } else if (i < probeLimit) {
+                            renderMutex.withLock {
+                                currentCoroutineContext().ensureActive()
+                                newEngine.getPageDimensions(i)
+                            }
+                        } else {
+                            fallbackW to fallbackH
+                        }
                         initialItems.add(
                             PageItem(
                                 pageIndex = i,
                                 displayPageNumber = i + 1,
-                                width = if (w > 0) w else 300,
-                                height = if (h > 0) h else 424,
+                                width = if (w > 0) w else fallbackW,
+                                height = if (h > 0) h else fallbackH,
                                 bitmap = null,
                                 isSelected = appDefaults.autoSelectAllPages,
                                 rotationAngle = 0
@@ -117,40 +147,14 @@ class DocumentViewerViewModel(application: Application) : AndroidViewModel(appli
                         )
                     }
 
-                    // 2. Set UI ready instantly without rendering delay
+                    // 2. Show page grid immediately; visible PageCards render crisp previews on demand
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
                         docInfo = info,
                         pageItems = initialItems
                     )
-
-                    // 3. Eagerly render only the first visible pages off-thread in batched chunks;
-                    // remaining pages render on-demand as the user scrolls
-                    val eagerLimit = minOf(info.pageCount, 12)
-                    val batchSize = 4
-                    val batchItems = ArrayList(initialItems)
-                    var dirty = false
-
-                    for (i in 0 until eagerLimit) {
-                        val cached = ThumbnailCache.get(info.uri.toString(), i, 0)
-                        val thumbBmp = cached ?: engine.renderThumbnail(i, targetWidth = 360)?.also {
-                            ThumbnailCache.put(info.uri.toString(), i, 0, it)
-                        }
-
-                        if (thumbBmp != null) {
-                            batchItems[i] = batchItems[i].copy(
-                                bitmap = thumbBmp,
-                                width = thumbBmp.width,
-                                height = thumbBmp.height
-                            )
-                            dirty = true
-                        }
-
-                        if (dirty && ((i + 1) % batchSize == 0 || i == eagerLimit - 1)) {
-                            _uiState.value = _uiState.value.copy(pageItems = ArrayList(batchItems))
-                            dirty = false
-                        }
-                    }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     e.printStackTrace()
                     _uiState.value = _uiState.value.copy(
@@ -162,16 +166,45 @@ class DocumentViewerViewModel(application: Application) : AndroidViewModel(appli
         }
     }
 
-    suspend fun getOrRenderThumbnail(pageIndex: Int, rotation: Int): Bitmap? = withContext(Dispatchers.IO) {
-        val uri = _uiState.value.docInfo?.uri?.toString() ?: return@withContext null
-        val cached = ThumbnailCache.get(uri, pageIndex, rotation)
-        if (cached != null && !cached.isRecycled) return@withContext cached
-
-        val engine = documentEngine ?: return@withContext null
-        val bmp = engine.renderThumbnail(pageIndex, targetWidth = 360) ?: return@withContext null
-        ThumbnailCache.put(uri, pageIndex, rotation, bmp)
-        bmp
+    fun getCachedThumbnail(pageIndex: Int, targetWidth: Int): Bitmap? {
+        val uri = _uiState.value.docInfo?.uri?.toString() ?: return null
+        return ThumbnailCache.get(uri, pageIndex, targetWidth)
     }
+
+    suspend fun getOrRenderThumbnail(pageIndex: Int, targetWidth: Int = THUMBNAIL_GRID_WIDTH): Bitmap? =
+        withContext(Dispatchers.IO) {
+            val uri = _uiState.value.docInfo?.uri?.toString() ?: return@withContext null
+            ThumbnailCache.get(uri, pageIndex, targetWidth)?.let { return@withContext it }
+
+            renderMutex.withLock {
+                currentCoroutineContext().ensureActive()
+                ThumbnailCache.get(uri, pageIndex, targetWidth)?.let { return@withContext it }
+
+                val engine = documentEngine ?: return@withContext null
+                val bmp = engine.renderThumbnail(pageIndex, targetWidth = targetWidth)
+                    ?: return@withContext null
+                ThumbnailCache.put(uri, pageIndex, targetWidth, bmp)
+                bmp
+            }
+        }
+
+    suspend fun getOrRenderFullPreview(pageIndex: Int): Bitmap? =
+        withContext(Dispatchers.IO) {
+            val uri = _uiState.value.docInfo?.uri?.toString() ?: return@withContext null
+            ThumbnailCache.get(uri, pageIndex, FULL_PREVIEW_WIDTH)?.let { return@withContext it }
+
+            renderMutex.withLock {
+                currentCoroutineContext().ensureActive()
+                ThumbnailCache.get(uri, pageIndex, FULL_PREVIEW_WIDTH)?.let { return@withContext it }
+
+                val engine = documentEngine ?: return@withContext null
+                val bmp = engine.renderThumbnail(pageIndex, targetWidth = FULL_PREVIEW_WIDTH)
+                    ?: engine.renderPage(pageIndex, ExportQuality.HIGH)
+                    ?: return@withContext null
+                ThumbnailCache.put(uri, pageIndex, FULL_PREVIEW_WIDTH, bmp)
+                bmp
+            }
+        }
 
     fun togglePageSelection(pageIndex: Int) {
         val updated = _uiState.value.pageItems.map {
@@ -260,6 +293,8 @@ class DocumentViewerViewModel(application: Application) : AndroidViewModel(appli
 
         val docName = _uiState.value.docInfo?.fileName ?: "document"
         val settings = _uiState.value.conversionSettings
+        val rotations = selectedPages.associate { it.pageIndex to it.rotationAngle }
+        val pageIndices = selectedPages.map { it.pageIndex }
 
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(
@@ -268,27 +303,24 @@ class DocumentViewerViewModel(application: Application) : AndroidViewModel(appli
             )
 
             withContext(Dispatchers.IO) {
-                val engine = documentEngine
-                val exportItems = mutableListOf<PageExportItem>()
-
-                for ((idx, page) in selectedPages.withIndex()) {
-                    _uiState.value = _uiState.value.copy(
-                        loadingStatusMessage = "Exporting page ${idx + 1} of ${selectedPages.size}..."
-                    )
-                    val highResBmp = engine?.renderPage(page.pageIndex, settings.quality)
-                        ?: page.bitmap
-                    if (highResBmp != null) {
-                        exportItems.add(
-                            PageExportItem(
-                                pageIndex = page.pageIndex,
-                                bitmap = highResBmp,
-                                rotationAngle = page.rotationAngle
+                val result = renderMutex.withLock {
+                    val engine = documentEngine
+                    exporter.savePagesStreaming(
+                        pageIndices = pageIndices,
+                        rotations = rotations,
+                        docFileName = docName,
+                        settings = settings,
+                        renderPageBitmap = { pageIdx ->
+                            engine?.renderPage(pageIdx, settings.quality)
+                        },
+                        onProgress = { completed, total ->
+                            _uiState.value = _uiState.value.copy(
+                                loadingStatusMessage = "Exporting page $completed of $total..."
                             )
-                        )
-                    }
+                        }
+                    )
                 }
 
-                val result = exporter.saveImagesToDevice(exportItems, docName, settings)
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     exportResult = result
@@ -311,27 +343,31 @@ class DocumentViewerViewModel(application: Application) : AndroidViewModel(appli
             )
 
             withContext(Dispatchers.IO) {
-                val engine = documentEngine
                 val exportItems = mutableListOf<PageExportItem>()
 
-                for ((idx, page) in selectedPages.withIndex()) {
-                    _uiState.value = _uiState.value.copy(
-                        loadingStatusMessage = "Processing page ${idx + 1} of ${selectedPages.size}..."
-                    )
-                    val highResBmp = engine?.renderPage(page.pageIndex, settings.quality)
-                        ?: page.bitmap
-                    if (highResBmp != null) {
-                        exportItems.add(
-                            PageExportItem(
-                                pageIndex = page.pageIndex,
-                                bitmap = highResBmp,
-                                rotationAngle = page.rotationAngle
-                            )
+                renderMutex.withLock {
+                    val engine = documentEngine
+                    for ((idx, page) in selectedPages.withIndex()) {
+                        _uiState.value = _uiState.value.copy(
+                            loadingStatusMessage = "Processing page ${idx + 1} of ${selectedPages.size}..."
                         )
+                        val highResBmp = engine?.renderPage(page.pageIndex, settings.quality)
+                        if (highResBmp != null) {
+                            exportItems.add(
+                                PageExportItem(
+                                    pageIndex = page.pageIndex,
+                                    bitmap = highResBmp,
+                                    rotationAngle = page.rotationAngle
+                                )
+                            )
+                        }
                     }
                 }
 
                 val shareIntent = exporter.shareImages(exportItems, docName, settings)
+                exportItems.forEach { item ->
+                    if (!item.bitmap.isRecycled) item.bitmap.recycle()
+                }
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     shareIntent = shareIntent
@@ -352,10 +388,13 @@ class DocumentViewerViewModel(application: Application) : AndroidViewModel(appli
             )
 
             withContext(Dispatchers.IO) {
-                val bmp = documentEngine?.renderPage(pageIndex, settings.quality) ?: page.bitmap
+                val bmp = renderMutex.withLock {
+                    documentEngine?.renderPage(pageIndex, settings.quality)
+                }
                 if (bmp != null) {
                     val item = PageExportItem(pageIndex = pageIndex, bitmap = bmp, rotationAngle = page.rotationAngle)
                     val shareIntent = exporter.shareImages(listOf(item), docName, settings)
+                    if (!bmp.isRecycled) bmp.recycle()
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
                         shareIntent = shareIntent
@@ -379,17 +418,22 @@ class DocumentViewerViewModel(application: Application) : AndroidViewModel(appli
             )
 
             withContext(Dispatchers.IO) {
-                val bmp = documentEngine?.renderPage(pageIndex, settings.quality) ?: page.bitmap
-                if (bmp != null) {
-                    val item = PageExportItem(pageIndex = pageIndex, bitmap = bmp, rotationAngle = page.rotationAngle)
-                    val result = exporter.saveImagesToDevice(listOf(item), docName, settings)
-                    _uiState.value = _uiState.value.copy(
-                        isLoading = false,
-                        exportResult = result
+                val result = renderMutex.withLock {
+                    val engine = documentEngine
+                    exporter.savePagesStreaming(
+                        pageIndices = listOf(pageIndex),
+                        rotations = mapOf(pageIndex to page.rotationAngle),
+                        docFileName = docName,
+                        settings = settings,
+                        renderPageBitmap = { idx ->
+                            engine?.renderPage(idx, settings.quality)
+                        }
                     )
-                } else {
-                    _uiState.value = _uiState.value.copy(isLoading = false)
                 }
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    exportResult = result
+                )
             }
         }
     }
@@ -436,8 +480,15 @@ class DocumentViewerViewModel(application: Application) : AndroidViewModel(appli
 
     override fun onCleared() {
         super.onCleared()
+        loadJob?.cancel()
         documentEngine?.close()
         documentEngine = null
         ThumbnailCache.clear()
+    }
+
+    companion object {
+        const val THUMBNAIL_GRID_WIDTH = 720
+        const val THUMBNAIL_LIST_WIDTH = 1080
+        const val FULL_PREVIEW_WIDTH = 1600
     }
 }

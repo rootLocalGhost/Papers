@@ -353,7 +353,7 @@ private fun ExportedImageCard(
             val imageRequest = remember(item.uri) {
                 ImageRequest.Builder(context)
                     .data(item.uri)
-                    .size(360)
+                    .size(720)
                     .crossfade(true)
                     .build()
             }

@@ -9,6 +9,8 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import com.example.papers.model.ExportQuality
 import java.io.Closeable
+import java.io.File
+import java.io.FileOutputStream
 
 class PdfPageRenderer(
     private val context: Context,
@@ -18,19 +20,44 @@ class PdfPageRenderer(
     private val renderLock = Any()
     private var fileDescriptor: ParcelFileDescriptor? = null
     private var pdfRenderer: PdfRenderer? = null
+    private var cachedTempFile: File? = null
 
     val pageCount: Int
-        get() = pdfRenderer?.pageCount ?: 0
+        get() = synchronized(renderLock) { pdfRenderer?.pageCount ?: 0 }
 
     init {
         open()
     }
 
     private fun open() {
-        fileDescriptor = context.contentResolver.openFileDescriptor(uri, "r")
-        fileDescriptor?.let { fd ->
-            pdfRenderer = PdfRenderer(fd)
+        try {
+            val pfd = context.contentResolver.openFileDescriptor(uri, "r")
+            if (pfd != null) {
+                try {
+                    fileDescriptor = pfd
+                    pdfRenderer = PdfRenderer(pfd)
+                    return
+                } catch (_: Exception) {
+                    try { pfd.close() } catch (_: Exception) {}
+                    fileDescriptor = null
+                    pdfRenderer = null
+                }
+            }
+        } catch (_: Exception) {}
+
+        // Fallback for non-seekable content:// streams (e.g., pipes from messaging/cloud apps)
+        val tempFile = File.createTempFile("pdf_doc_", ".pdf", context.cacheDir)
+        val inputStream = context.contentResolver.openInputStream(uri)
+            ?: throw IllegalStateException("Unable to open PDF input stream")
+        inputStream.use { input ->
+            FileOutputStream(tempFile).use { output ->
+                input.copyTo(output)
+            }
         }
+        cachedTempFile = tempFile
+        val pfd = ParcelFileDescriptor.open(tempFile, ParcelFileDescriptor.MODE_READ_ONLY)
+        fileDescriptor = pfd
+        pdfRenderer = PdfRenderer(pfd)
     }
 
     fun getPageDimensions(pageIndex: Int): Pair<Int, Int> = synchronized(renderLock) {
@@ -40,7 +67,7 @@ class PdfPageRenderer(
         var page: PdfRenderer.Page? = null
         return try {
             page = renderer.openPage(pageIndex)
-            Pair(page.width, page.height)
+            Pair(page.width.coerceAtLeast(1), page.height.coerceAtLeast(1))
         } catch (_: Exception) {
             Pair(0, 0)
         } finally {
@@ -48,19 +75,28 @@ class PdfPageRenderer(
         }
     }
 
-    fun renderThumbnail(pageIndex: Int, targetWidth: Int = 360): Bitmap? = synchronized(renderLock) {
+    fun renderThumbnail(pageIndex: Int, targetWidth: Int = 720): Bitmap? = synchronized(renderLock) {
         val renderer = pdfRenderer ?: return null
         if (pageIndex < 0 || pageIndex >= renderer.pageCount) return null
 
         var page: PdfRenderer.Page? = null
         return try {
             page = renderer.openPage(pageIndex)
-            val aspectRatio = page.height.toFloat() / page.width.toFloat()
-            val renderWidth = targetWidth
-            val renderHeight = (targetWidth * aspectRatio).toInt().coerceAtLeast(1)
+            val safeWidth = page.width.coerceAtLeast(1)
+            val safeHeight = page.height.coerceAtLeast(1)
+            val aspectRatio = safeHeight.toFloat() / safeWidth.toFloat()
 
-            // RGB_565 uses half the memory of ARGB_8888 for opaque PDF thumbnails
-            val bitmap = Bitmap.createBitmap(renderWidth, renderHeight, Bitmap.Config.RGB_565)
+            var renderWidth = targetWidth.coerceAtLeast(1)
+            var renderHeight = (renderWidth * aspectRatio).toInt().coerceAtLeast(1)
+            val maxDim = (targetWidth * 2).coerceIn(1440, 2400)
+            if (renderHeight > maxDim) {
+                val clampScale = maxDim.toFloat() / renderHeight.toFloat()
+                renderHeight = maxDim
+                renderWidth = (renderWidth * clampScale).toInt().coerceAtLeast(1)
+            }
+
+            // ARGB_8888 keeps small PDF typography crisp and artifact-free
+            val bitmap = Bitmap.createBitmap(renderWidth, renderHeight, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
             canvas.drawColor(Color.WHITE)
 
@@ -81,9 +117,19 @@ class PdfPageRenderer(
         var page: PdfRenderer.Page? = null
         return try {
             page = renderer.openPage(pageIndex)
+            val safeWidth = page.width.coerceAtLeast(1)
+            val safeHeight = page.height.coerceAtLeast(1)
             val scale = quality.scaleFactor
-            val renderWidth = (page.width * scale).toInt().coerceAtLeast(1)
-            val renderHeight = (page.height * scale).toInt().coerceAtLeast(1)
+
+            var renderWidth = (safeWidth * scale).toInt().coerceAtLeast(1)
+            var renderHeight = (safeHeight * scale).toInt().coerceAtLeast(1)
+            val maxExportDim = 4096
+            val longest = maxOf(renderWidth, renderHeight)
+            if (longest > maxExportDim) {
+                val clampScale = maxExportDim.toFloat() / longest.toFloat()
+                renderWidth = (renderWidth * clampScale).toInt().coerceAtLeast(1)
+                renderHeight = (renderHeight * clampScale).toInt().coerceAtLeast(1)
+            }
 
             val bitmap = Bitmap.createBitmap(renderWidth, renderHeight, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
@@ -109,5 +155,10 @@ class PdfPageRenderer(
             fileDescriptor?.close()
         } catch (_: Exception) {}
         fileDescriptor = null
+
+        try {
+            cachedTempFile?.delete()
+        } catch (_: Exception) {}
+        cachedTempFile = null
     }
 }

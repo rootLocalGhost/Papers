@@ -1,7 +1,6 @@
 package com.example.papers.ui.viewer
 
 import android.content.Intent
-import android.graphics.Bitmap
 import android.net.Uri
 import android.text.format.Formatter
 import androidx.compose.animation.AnimatedVisibility
@@ -66,7 +65,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -359,7 +357,14 @@ fun DocumentViewerScreen(
                         }
                     }
 
-                    // Adaptive Grid vs Vertical List
+                    // Adaptive Grid vs Vertical List with on-demand rendering for every visible page
+                    val docUriKey = state.docInfo?.uri?.toString() ?: documentUri.toString()
+                    val targetThumbWidth = if (state.isGridView) {
+                        DocumentViewerViewModel.THUMBNAIL_GRID_WIDTH
+                    } else {
+                        DocumentViewerViewModel.THUMBNAIL_LIST_WIDTH
+                    }
+
                     if (state.isGridView) {
                         LazyVerticalGrid(
                             columns = GridCells.Adaptive(minSize = 164.dp),
@@ -372,9 +377,32 @@ fun DocumentViewerScreen(
                                 items = state.pageItems,
                                 key = { it.pageIndex }
                             ) { page ->
+                                var thumbBitmap by remember(docUriKey, page.pageIndex, targetThumbWidth) {
+                                    mutableStateOf(viewModel.getCachedThumbnail(page.pageIndex, targetThumbWidth))
+                                }
+                                var thumbFailed by remember(docUriKey, page.pageIndex, targetThumbWidth) {
+                                    mutableStateOf(false)
+                                }
+
+                                LaunchedEffect(docUriKey, page.pageIndex, targetThumbWidth) {
+                                    val current = thumbBitmap
+                                    if (current == null || current.isRecycled) {
+                                        thumbFailed = false
+                                        val rendered = viewModel.getOrRenderThumbnail(page.pageIndex, targetThumbWidth)
+                                        if (rendered != null) {
+                                            thumbBitmap = rendered
+                                        } else {
+                                            thumbFailed = true
+                                        }
+                                    }
+                                }
+
                                 PageCard(
                                     pageIndex = page.pageIndex,
-                                    bitmap = page.bitmap,
+                                    bitmap = thumbBitmap,
+                                    pageWidth = page.width,
+                                    pageHeight = page.height,
+                                    isFailed = thumbFailed,
                                     isSelected = page.isSelected,
                                     rotationAngle = page.rotationAngle,
                                     onToggleSelect = { viewModel.togglePageSelection(page.pageIndex) },
@@ -395,9 +423,32 @@ fun DocumentViewerScreen(
                                 items = state.pageItems,
                                 key = { it.pageIndex }
                             ) { page ->
+                                var thumbBitmap by remember(docUriKey, page.pageIndex, targetThumbWidth) {
+                                    mutableStateOf(viewModel.getCachedThumbnail(page.pageIndex, targetThumbWidth))
+                                }
+                                var thumbFailed by remember(docUriKey, page.pageIndex, targetThumbWidth) {
+                                    mutableStateOf(false)
+                                }
+
+                                LaunchedEffect(docUriKey, page.pageIndex, targetThumbWidth) {
+                                    val current = thumbBitmap
+                                    if (current == null || current.isRecycled) {
+                                        thumbFailed = false
+                                        val rendered = viewModel.getOrRenderThumbnail(page.pageIndex, targetThumbWidth)
+                                        if (rendered != null) {
+                                            thumbBitmap = rendered
+                                        } else {
+                                            thumbFailed = true
+                                        }
+                                    }
+                                }
+
                                 PageCard(
                                     pageIndex = page.pageIndex,
-                                    bitmap = page.bitmap,
+                                    bitmap = thumbBitmap,
+                                    pageWidth = page.width,
+                                    pageHeight = page.height,
+                                    isFailed = thumbFailed,
                                     isSelected = page.isSelected,
                                     rotationAngle = page.rotationAngle,
                                     onToggleSelect = { viewModel.togglePageSelection(page.pageIndex) },
@@ -476,26 +527,39 @@ fun DocumentViewerScreen(
         }
     }
 
-    // Zoom Image Preview Dialog
+    // Zoom Image Preview Dialog (immediately opens with fast thumbnail fallback, then upgrades to high-res)
     state.zoomPreviewPage?.let { page ->
-        val bmpState = produceState<Bitmap?>(initialValue = page.bitmap, page.pageIndex, page.rotationAngle) {
-            if (value == null || value?.isRecycled == true) {
-                value = viewModel.getOrRenderThumbnail(page.pageIndex, page.rotationAngle)
-            }
-        }
-        val bmp = bmpState.value
-        if (bmp != null && !bmp.isRecycled) {
-            ZoomableImageDialog(
-                bitmap = bmp,
-                pageNumber = page.displayPageNumber,
-                totalPages = state.pageItems.size,
-                rotationAngle = page.rotationAngle,
-                onRotatePage = { viewModel.rotatePage(page.pageIndex) },
-                onDismiss = { viewModel.setZoomPreviewPage(null) },
-                onSharePage = { viewModel.shareSinglePage(page.pageIndex) },
-                onSavePage = { viewModel.saveSinglePage(page.pageIndex) }
+        val docUriKey = state.docInfo?.uri?.toString() ?: documentUri.toString()
+        var previewBmp by remember(docUriKey, page.pageIndex) {
+            mutableStateOf(
+                viewModel.getCachedThumbnail(page.pageIndex, DocumentViewerViewModel.FULL_PREVIEW_WIDTH)
+                    ?: viewModel.getCachedThumbnail(page.pageIndex, DocumentViewerViewModel.THUMBNAIL_LIST_WIDTH)
+                    ?: viewModel.getCachedThumbnail(page.pageIndex, DocumentViewerViewModel.THUMBNAIL_GRID_WIDTH)
             )
         }
+        var previewFailed by remember(docUriKey, page.pageIndex) { mutableStateOf(false) }
+
+        LaunchedEffect(docUriKey, page.pageIndex) {
+            previewFailed = false
+            val fullRes = viewModel.getOrRenderFullPreview(page.pageIndex)
+            if (fullRes != null) {
+                previewBmp = fullRes
+            } else if (previewBmp == null) {
+                previewFailed = true
+            }
+        }
+
+        ZoomableImageDialog(
+            bitmap = previewBmp,
+            isFailed = previewFailed,
+            pageNumber = page.displayPageNumber,
+            totalPages = state.pageItems.size,
+            rotationAngle = page.rotationAngle,
+            onRotatePage = { viewModel.rotatePage(page.pageIndex) },
+            onDismiss = { viewModel.setZoomPreviewPage(null) },
+            onSharePage = { viewModel.shareSinglePage(page.pageIndex) },
+            onSavePage = { viewModel.saveSinglePage(page.pageIndex) }
+        )
     }
 
     // Conversion Settings Bottom Sheet

@@ -15,17 +15,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.RotateRight
+import androidx.compose.material.icons.filled.BrokenImage
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
-import com.example.papers.theme.ExpressiveMotion
-import com.example.papers.theme.ExpressiveShapeTokens
-import com.example.papers.theme.EmphasizedTypography
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -48,14 +47,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import com.example.papers.theme.LocalReducedMotion
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.example.papers.theme.EmphasizedTypography
+import com.example.papers.theme.ExpressiveMotion
+import com.example.papers.theme.ExpressiveShapeTokens
+import com.example.papers.theme.LocalReducedMotion
 
 /**
  * Material 3 Expressive Page Card.
@@ -67,6 +68,9 @@ import androidx.compose.ui.unit.dp
 fun PageCard(
     pageIndex: Int,
     bitmap: Bitmap?,
+    pageWidth: Int = 595,
+    pageHeight: Int = 842,
+    isFailed: Boolean = false,
     isSelected: Boolean,
     rotationAngle: Int,
     onToggleSelect: () -> Unit,
@@ -218,14 +222,16 @@ fun PageCard(
                 }
             }
 
-            val rawAspectRatio = if (bitmap != null && bitmap.width > 0 && bitmap.height > 0) {
-                bitmap.width.toFloat() / bitmap.height.toFloat()
-            } else {
-                0.707f
-            }
+            val rawAspectRatio = when {
+                bitmap != null && !bitmap.isRecycled && bitmap.width > 0 && bitmap.height > 0 ->
+                    bitmap.width.toFloat() / bitmap.height.toFloat()
+                pageWidth > 0 && pageHeight > 0 ->
+                    pageWidth.toFloat() / pageHeight.toFloat()
+                else -> 0.707f
+            }.coerceIn(0.35f, 2.8f)
 
             val cardAspectRatio = if (rotationAngle % 180 != 0) {
-                1f / rawAspectRatio
+                (1f / rawAspectRatio).coerceIn(0.35f, 2.8f)
             } else {
                 rawAspectRatio
             }
@@ -245,21 +251,44 @@ fun PageCard(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                if (bitmap != null && !bitmap.isRecycled) {
-                    Image(
-                        bitmap = bitmap.asImageBitmap(),
-                        contentDescription = "Rendered page ${pageIndex + 1}",
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer { rotationZ = animatedRotation },
-                        contentScale = ContentScale.Fit
-                    )
-                } else {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        strokeWidth = 2.5.dp,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                when {
+                    bitmap != null && !bitmap.isRecycled -> {
+                        Image(
+                            bitmap = bitmap.asImageBitmap(),
+                            contentDescription = "Rendered page ${pageIndex + 1}",
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer { rotationZ = animatedRotation },
+                            contentScale = ContentScale.Fit
+                        )
+                    }
+                    isFailed -> {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                            modifier = Modifier.padding(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.BrokenImage,
+                                contentDescription = "Failed to render page ${pageIndex + 1}",
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(28.dp)
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "Preview unavailable",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    else -> {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            strokeWidth = 2.5.dp,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
             }
         }
