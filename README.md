@@ -65,7 +65,7 @@ Papers adheres strictly to privacy-by-design guidelines. `app/src/main/AndroidMa
 | `ACTION_SEND` | Intent Filter (`MainActivity`) | Accepts shared document or image streams directly from other Android apps. |
 
 > [!NOTE]
-> `dependenciesInfo.includeInApk = false` and `dependenciesInfo.includeInBundle = false` are enabled in `app/build.gradle.kts` to ensure clean, reproducible release artifacts without embedded dependency metadata blocks.
+> `dependenciesInfo.includeInApk = false` is enabled in `app/build.gradle.kts` to ensure clean, reproducible release APKs without embedded dependency metadata blocks.
 
 </details>
 
@@ -130,9 +130,8 @@ Papers (Android App)
 # Build Debug APK
 ./gradlew assembleDebug
 
-# Build Release APK / AAB (uses KEYSTORE_* env vars if configured)
+# Build Release APK (uses KEYSTORE_* env vars if configured)
 ./gradlew assembleRelease
-./gradlew bundleRelease
 ```
 
 ---

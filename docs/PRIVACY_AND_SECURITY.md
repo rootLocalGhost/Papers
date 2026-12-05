@@ -45,4 +45,4 @@ This document outlines the privacy guarantees, security architecture, and manife
 | `MainActivity` (`ACTION_VIEW`, `ACTION_SEND`) | ✅ YES (`exported="true"`) | Opens or receives supported documents/images selected by the user. | Standard Android intent entrypoint; input streams parsed defensively in-process. |
 
 > [!NOTE]
-> `app/build.gradle.kts` sets `dependenciesInfo.includeInApk = false` and `dependenciesInfo.includeInBundle = false` so Google-encrypted dependency metadata blocks are omitted from release packages for clean, verifiable open-source builds.
+> `app/build.gradle.kts` sets `dependenciesInfo.includeInApk = false` so Google-encrypted dependency metadata blocks are omitted from release APKs for clean, verifiable open-source builds.

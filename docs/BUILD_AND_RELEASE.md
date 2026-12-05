@@ -37,7 +37,7 @@ This document covers local development setup, release builds, signing configurat
 `app/build.gradle.kts` automatically configures the `release` signing config when all four signing environment variables are present, and safely falls back to an unsigned release build when they are omitted.
 
 ### Environment Variables
-Configure the following environment variables before invoking `./gradlew assembleRelease` or `./gradlew bundleRelease`:
+Configure the following environment variables before invoking `./gradlew assembleRelease`:
 
 ```bash
 export KEYSTORE_FILE="/path/to/release.keystore"
@@ -46,14 +46,11 @@ export KEY_ALIAS="your_key_alias"
 export KEY_PASSWORD="your_key_password"
 ```
 
-### Building Release Artifacts
+### Building Release APK
 
 ```bash
 # Build Release APK
 ./gradlew assembleRelease
-
-# Build Release Android App Bundle (AAB)
-./gradlew bundleRelease
 ```
 
 ---
@@ -61,7 +58,7 @@ export KEY_PASSWORD="your_key_password"
 ## 🤖 CI/CD Workflows (`.github/workflows/`)
 
 - **[CI Workflow](../.github/workflows/ci.yml)**: Runs on pushes and pull requests to `main`, executing unit tests (`./gradlew test`), lint (`./gradlew lintDebug`), and debug APK build verification (`./gradlew assembleDebug`), uploading test/lint reports and the debug APK.
-- **[Release Workflow](../.github/workflows/release.yml)**: Triggers on `v*` tags (e.g. `v1.0.0`). Validates optional signing secrets (`ANDROID_KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`), decodes the keystore to a temporary file that is always cleaned up after the build, builds release APK & AAB artifacts, generates `SHA256SUMS.txt`, and publishes a GitHub Release.
+- **[Release Workflow](../.github/workflows/release.yml)**: Triggers on `v*` tags (e.g. `v1.0.0`). Validates optional signing secrets (`ANDROID_KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`), decodes the keystore to a temporary file that is always cleaned up after the build, builds the release APK, generates `SHA256SUMS.txt`, and publishes a GitHub Release.
 
 ---
 
@@ -79,4 +76,4 @@ fastlane/metadata/android/en-US/
 ```
 
 ### Reproducible Build Verification
-In `app/build.gradle.kts`, `dependenciesInfo.includeInApk = false` and `dependenciesInfo.includeInBundle = false` are configured to omit non-deterministic encrypted dependency metadata blocks from release APKs and AABs.
+In `app/build.gradle.kts`, `dependenciesInfo.includeInApk = false` is configured to omit non-deterministic encrypted dependency metadata blocks from release APKs.
