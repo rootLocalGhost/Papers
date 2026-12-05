@@ -37,11 +37,11 @@ This document covers local development setup, release builds, signing configurat
 `app/build.gradle.kts` automatically configures the `release` signing config when all four signing environment variables are present, and safely falls back to an unsigned release build when they are omitted.
 
 ### Environment Variables
-Configure the following environment variables before invoking `./gradlew assembleRelease`:
+Configure the following environment variables before invoking `./gradlew assembleRelease` (`STORE_PASSWORD` or `KEYSTORE_PASSWORD` are both supported):
 
 ```bash
 export KEYSTORE_FILE="/path/to/release.keystore"
-export KEYSTORE_PASSWORD="your_keystore_password"
+export STORE_PASSWORD="your_keystore_password"
 export KEY_ALIAS="your_key_alias"
 export KEY_PASSWORD="your_key_password"
 ```
@@ -58,7 +58,7 @@ export KEY_PASSWORD="your_key_password"
 ## 🤖 CI/CD Workflows (`.github/workflows/`)
 
 - **[CI Workflow](../.github/workflows/ci.yml)**: Runs on pushes and pull requests to `main`, executing unit tests (`./gradlew test`), lint (`./gradlew lintDebug`), and debug APK build verification (`./gradlew assembleDebug`), uploading test/lint reports and the debug APK.
-- **[Release Workflow](../.github/workflows/release.yml)**: Triggers on `v*` tags (e.g. `v1.0.0`). Validates optional signing secrets (`ANDROID_KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`), decodes the keystore to a temporary file that is always cleaned up after the build, builds the release APK, generates `SHA256SUMS.txt`, and publishes a GitHub Release.
+- **[Release Workflow](../.github/workflows/release.yml)**: Triggers on `v*` tags (e.g. `v1.0.0`). Validates optional signing secrets (`KEYSTORE_BASE64`, `STORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`), decodes and verifies the keystore to a temporary file that is always cleaned up after the build, builds and verifies the signed release APK, generates `SHA256SUMS.txt`, and publishes a GitHub Release.
 
 ---
 

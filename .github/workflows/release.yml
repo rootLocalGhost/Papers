@@ -44,6 +44,9 @@ jobs:
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
             KEYSTORE_PATH="${{ runner.temp }}/release.keystore"
             printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > "$KEYSTORE_PATH"
+            if command -v keytool >/dev/null 2>&1; then
+              keytool -list -keystore "$KEYSTORE_PATH" -storepass "$STORE_PASSWORD" >/dev/null
+            fi
             echo "keystore_file=$KEYSTORE_PATH" >> "$GITHUB_OUTPUT"
             echo "signed=true" >> "$GITHUB_OUTPUT"
             echo "Signing secrets validated; building signed release APK."
@@ -56,6 +59,7 @@ jobs:
         env:
           KEYSTORE_FILE: ${{ steps.signing.outputs.keystore_file }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEYSTORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: ./gradlew assembleRelease --no-daemon
@@ -66,17 +70,35 @@ jobs:
 
       - name: Prepare release APK & SHA256SUMS.txt
         shell: bash
+        env:
+          SIGNED: ${{ steps.signing.outputs.signed }}
         run: |
           TAG_NAME="${GITHUB_REF_NAME:-v1.0.0}"
           mkdir -p release-assets
+          SIGNED_APK=""
           for apk in app/build/outputs/apk/release/*.apk; do
             [ -f "$apk" ] || continue
             if [[ "$apk" == *unsigned* ]]; then
+              if [ "$SIGNED" = "true" ]; then
+                echo "::error::Signing secrets were provided, but Gradle produced an unsigned APK ($apk)."
+                exit 1
+              fi
               cp "$apk" "release-assets/papers-${TAG_NAME}-unsigned.apk"
             else
-              cp "$apk" "release-assets/papers-${TAG_NAME}.apk"
+              SIGNED_APK="release-assets/papers-${TAG_NAME}.apk"
+              cp "$apk" "$SIGNED_APK"
             fi
           done
+          if [ "$SIGNED" = "true" ]; then
+            if [ -z "$SIGNED_APK" ] || [ ! -f "$SIGNED_APK" ]; then
+              echo "::error::Expected a signed release APK, but none was produced."
+              exit 1
+            fi
+            APKSIGNER="$(ls -1 "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n 1 || true)"
+            if [ -n "$APKSIGNER" ]; then
+              "$APKSIGNER" verify --print-certs "$SIGNED_APK"
+            fi
+          fi
           (cd release-assets && sha256sum * > SHA256SUMS.txt)
           ls -lh release-assets
 

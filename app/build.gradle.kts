@@ -16,19 +16,20 @@ android {
         versionName = "1.0.0"
     }
 
+    val keystorePath = System.getenv("KEYSTORE_FILE")
+    val keystorePassword = System.getenv("STORE_PASSWORD")?.takeIf { it.isNotBlank() }
+        ?: System.getenv("KEYSTORE_PASSWORD")
+    val keyAliasValue = System.getenv("KEY_ALIAS")
+    val keyPasswordValue = System.getenv("KEY_PASSWORD")
+    val hasReleaseSigningEnv = !keystorePath.isNullOrBlank() &&
+        !keystorePassword.isNullOrBlank() &&
+        !keyAliasValue.isNullOrBlank() &&
+        !keyPasswordValue.isNullOrBlank()
+
     signingConfigs {
         create("release") {
-            val keystorePath = System.getenv("KEYSTORE_FILE")
-            val keystorePassword = System.getenv("KEYSTORE_PASSWORD")
-            val keyAliasValue = System.getenv("KEY_ALIAS")
-            val keyPasswordValue = System.getenv("KEY_PASSWORD")
-
-            if (!keystorePath.isNullOrBlank() &&
-                !keystorePassword.isNullOrBlank() &&
-                !keyAliasValue.isNullOrBlank() &&
-                !keyPasswordValue.isNullOrBlank()
-            ) {
-                storeFile = file(keystorePath)
+            if (hasReleaseSigningEnv) {
+                storeFile = file(requireNotNull(keystorePath))
                 storePassword = keystorePassword
                 keyAlias = keyAliasValue
                 keyPassword = keyPasswordValue
@@ -40,11 +41,7 @@ android {
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            val hasSigningEnv = !System.getenv("KEYSTORE_FILE").isNullOrBlank() &&
-                !System.getenv("KEYSTORE_PASSWORD").isNullOrBlank() &&
-                !System.getenv("KEY_ALIAS").isNullOrBlank() &&
-                !System.getenv("KEY_PASSWORD").isNullOrBlank()
-            if (hasSigningEnv) {
+            if (hasReleaseSigningEnv) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
