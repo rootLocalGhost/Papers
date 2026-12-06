@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v1.0.0-0D9488?style=for-the-badge&logo=android&logoColor=white" alt="Version 1.0.0"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-059669?style=for-the-badge&logo=open-source-initiative&logoColor=white" alt="License MIT"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-059669?style=for-the-badge&logo=open-source-initiative&logoColor=white" alt="License PolyForm Noncommercial 1.0.0"></a>
   <a href="https://developer.android.com/about/versions/10"><img src="https://img.shields.io/badge/platform-Android%2010%2B%20(API%2029--36)-0EA5E9?style=for-the-badge&logo=android" alt="Android Platform"></a>
   <a href=".github/workflows/ci.yml"><img src="https://img.shields.io/badge/CI-Gradle%20%26%20Lint-10B981?style=for-the-badge&logo=github-actions&logoColor=white" alt="CI Status"></a>
   <a href="docs/PRIVACY_AND_SECURITY.md"><img src="https://img.shields.io/badge/privacy-100%25%20offline%20%E2%80%A2%200%20permissions-14B8A6?style=for-the-badge&logo=shield" alt="Privacy First"></a>
@@ -150,6 +150,6 @@ For complete developer guides and specifications, refer to the `docs/` directory
 
 ## 📄 Governance & License
 
-This project is licensed under the terms of the **[MIT License](LICENSE)**.
+This project is licensed under the terms of the **[PolyForm Noncommercial License 1.0.0](LICENSE)** (`PolyForm-Noncommercial-1.0.0`).
 
 See [CHANGELOG.md](CHANGELOG.md) for version release notes and [SECURITY.md](SECURITY.md) for reporting vulnerabilities.
