@@ -34,6 +34,10 @@ data class ViewerUiState(
     val docInfo: DocumentInfo? = null,
     val pageItems: List<PageItem> = emptyList(),
     val isGridView: Boolean = true,
+    val isReaderMode: Boolean = true,
+    val rawTextContent: String = "",
+    val showTextEditor: Boolean = false,
+    val markupPage: PageItem? = null,
     val conversionSettings: ConversionSettings = ConversionSettings(),
     val showSettingsSheet: Boolean = false,
     val zoomPreviewPage: PageItem? = null,
@@ -115,6 +119,14 @@ class DocumentViewerViewModel(application: Application) : AndroidViewModel(appli
                             lastOpenedTimestamp = System.currentTimeMillis()
                         )
                     )
+
+                    // Load raw text for HTML WebView and quick text editing.
+                    val rawText = if (info.type == DocumentType.TEXT || info.type == DocumentType.HTML) {
+                        DocumentEngine.readRawText(getApplication(), uri)
+                    } else {
+                        ""
+                    }
+                    _uiState.value = _uiState.value.copy(rawTextContent = rawText)
 
                     // 1. Probe dimensions only for the initial batch so even 1,000+ page PDFs open instantly
                     val probeLimit = minOf(info.pageCount, 24)
@@ -436,6 +448,75 @@ class DocumentViewerViewModel(application: Application) : AndroidViewModel(appli
                 )
             }
         }
+    }
+
+    fun toggleReaderMode() {
+        _uiState.value = _uiState.value.copy(isReaderMode = !_uiState.value.isReaderMode)
+    }
+
+    fun setReaderMode(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(isReaderMode = enabled)
+    }
+
+    fun openTextEditor() {
+        _uiState.value = _uiState.value.copy(showTextEditor = true)
+    }
+
+    fun dismissTextEditor() {
+        _uiState.value = _uiState.value.copy(showTextEditor = false)
+    }
+
+    fun saveEditedTextToUri(newText: String, targetUri: Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                getApplication<Application>().contentResolver.openOutputStream(targetUri)?.use { out ->
+                    out.write(newText.toByteArray(Charsets.UTF_8))
+                }
+                _uiState.value = _uiState.value.copy(
+                    rawTextContent = newText,
+                    showTextEditor = false
+                )
+            } catch (e: Exception) {
+                e.printStackTrace()
+                _uiState.value = _uiState.value.copy(
+                    errorMessage = "Could not save edited document."
+                )
+            }
+        }
+    }
+
+    fun openMarkup(page: PageItem) {
+        _uiState.value = _uiState.value.copy(markupPage = page)
+    }
+
+    fun dismissMarkup() {
+        _uiState.value = _uiState.value.copy(markupPage = null)
+    }
+
+    fun applyAnnotation(pageIndex: Int, annotation: PageAnnotation) {
+        val updated = _uiState.value.pageItems.map { item ->
+            if (item.pageIndex == pageIndex) item.copy(annotation = annotation) else item
+        }
+        _uiState.value = _uiState.value.copy(
+            pageItems = updated,
+            markupPage = null
+        )
+    }
+
+    fun movePage(pageIndex: Int, delta: Int) {
+        val list = _uiState.value.pageItems.toMutableList()
+        val currentIdx = list.indexOfFirst { it.pageIndex == pageIndex }
+        if (currentIdx == -1) return
+        val newIdx = (currentIdx + delta).coerceIn(0, list.lastIndex)
+        if (newIdx == currentIdx) return
+        val item = list.removeAt(currentIdx)
+        list.add(newIdx, item)
+        _uiState.value = _uiState.value.copy(pageItems = list)
+    }
+
+    fun removePageFromQueue(pageIndex: Int) {
+        val updated = _uiState.value.pageItems.filterNot { it.pageIndex == pageIndex }
+        _uiState.value = _uiState.value.copy(pageItems = updated)
     }
 
     fun clearExportResult() {

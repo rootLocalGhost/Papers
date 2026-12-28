@@ -75,6 +75,15 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import com.example.papers.model.DocumentType
+import com.example.papers.ui.components.HtmlWebViewer
+import com.example.papers.ui.components.PageMarkupDialog
+import com.example.papers.ui.components.QuickTextEditorDialog
 import com.example.papers.ui.components.ExpressiveFloatingToolbar
 import com.example.papers.ui.components.PageCard
 import com.example.papers.ui.components.SettingsBottomSheet
@@ -93,6 +102,15 @@ fun DocumentViewerScreen(
 
     var showRangeDialog by remember { mutableStateOf(false) }
     var customRangeText by remember { mutableStateOf("") }
+    var pendingSaveText by remember { mutableStateOf("") }
+
+    val saveCopyLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/plain")
+    ) { targetUri ->
+        if (targetUri != null && pendingSaveText.isNotEmpty()) {
+            viewModel.saveEditedTextToUri(pendingSaveText, targetUri)
+        }
+    }
 
     LaunchedEffect(documentUri) {
         viewModel.loadDocument(documentUri)
@@ -143,6 +161,38 @@ fun DocumentViewerScreen(
                     }
                 },
                 actions = {
+                    val isEditableText = state.docInfo?.type == DocumentType.TEXT ||
+                        state.docInfo?.type == DocumentType.HTML
+                    if (isEditableText) {
+                        FilledTonalIconButton(onClick = { viewModel.openTextEditor() }) {
+                            Icon(
+                                imageVector = Icons.Rounded.Edit,
+                                contentDescription = "Quick Edit Document"
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(6.dp))
+                    }
+                    FilledTonalButton(
+                        onClick = { viewModel.toggleReaderMode() },
+                        shape = CircleShape,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (state.isReaderMode) {
+                                Icons.Rounded.PhotoLibrary
+                            } else {
+                                Icons.AutoMirrored.Rounded.MenuBook
+                            },
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (state.isReaderMode) "Extract Images" else "Read",
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(6.dp))
                     FilledTonalIconButton(onClick = { viewModel.setShowSettingsSheet(true) }) {
                         Icon(
                             imageVector = Icons.Default.Tune,
@@ -216,6 +266,11 @@ fun DocumentViewerScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+            } else if (state.isReaderMode && state.docInfo?.type == DocumentType.HTML && state.rawTextContent.isNotBlank()) {
+                HtmlWebViewer(
+                    htmlContent = state.rawTextContent,
+                    modifier = Modifier.fillMaxSize()
+                )
             } else if (state.pageItems.isNotEmpty()) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     // Selection Controls & View Switcher Header
@@ -686,6 +741,34 @@ fun DocumentViewerScreen(
                     Text("Share Now")
                 }
             }
+        )
+    }
+
+    if (state.showTextEditor) {
+        val docName = state.docInfo?.fileName ?: "document.txt"
+        val isMono = docName.lowercase().let {
+            it.endsWith(".json") || it.endsWith(".xml") || it.endsWith(".csv") ||
+                it.endsWith(".html") || it.endsWith(".htm") || it.endsWith(".log")
+        }
+        QuickTextEditorDialog(
+            fileName = docName,
+            initialText = state.rawTextContent,
+            useMonospace = isMono,
+            onDismiss = { viewModel.dismissTextEditor() },
+            onSaveCopy = { updated ->
+                pendingSaveText = updated
+                saveCopyLauncher.launch(docName)
+            }
+        )
+    }
+
+    state.markupPage?.let { page ->
+        PageMarkupDialog(
+            pageNumber = page.displayPageNumber,
+            bitmap = page.bitmap,
+            initialAnnotation = page.annotation,
+            onDismiss = { viewModel.dismissMarkup() },
+            onSave = { annotation -> viewModel.applyAnnotation(page.pageIndex, annotation) }
         )
     }
 }
