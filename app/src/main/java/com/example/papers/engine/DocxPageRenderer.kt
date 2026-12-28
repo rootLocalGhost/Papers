@@ -73,24 +73,58 @@ class DocxPageRenderer(
     private fun parseAndLayout() {
         val imageMap = mutableMapOf<String, Bitmap>()
         val relsMap = mutableMapOf<String, String>()
+        var documentXmlBytes: ByteArray? = null
 
         try {
+            // Single-pass ZIP read with entry count and size limits to prevent ZIP bombs.
             context.contentResolver.openInputStream(uri)?.use { stream ->
                 ZipInputStream(stream).use { zip ->
+                    var entryCount = 0
+                    var totalBytesRead = 0L
                     var entry = zip.nextEntry
                     while (entry != null) {
+                        entryCount++
+                        if (entryCount > SafeZipHelper.MAX_ZIP_ENTRIES) {
+                            throw SecurityException("DOCX archive contains too many entries.")
+                        }
                         val name = entry.name
-                        if (name == "word/_rels/document.xml.rels") {
-                            parseRelsXml(zip, relsMap)
-                        } else if (name.startsWith("word/media/")) {
-                            val options = BitmapFactory.Options().apply {
-                                inSampleSize = 2
+                        if (!SafeZipHelper.isSafeEntryName(name)) {
+                            zip.closeEntry()
+                            entry = zip.nextEntry
+                            continue
+                        }
+                        when {
+                            name == "word/_rels/document.xml.rels" -> {
+                                val bytes = SafeZipHelper.readBoundedBytes(zip, SafeZipHelper.MAX_ENTRY_BYTES)
+                                totalBytesRead += bytes.size
+                                if (totalBytesRead > SafeZipHelper.MAX_TOTAL_BYTES) {
+                                    throw SecurityException("DOCX archive exceeds safe total size.")
+                                }
+                                parseRelsXml(bytes.inputStream(), relsMap)
                             }
-                            val bitmap = BitmapFactory.decodeStream(zip, null, options)
-                            if (bitmap != null) {
-                                val mediaName = name.removePrefix("word/")
-                                imageMap[mediaName] = bitmap
-                                imageMap[name] = bitmap
+                            name == "word/document.xml" -> {
+                                val bytes = SafeZipHelper.readBoundedBytes(zip, SafeZipHelper.MAX_ENTRY_BYTES)
+                                totalBytesRead += bytes.size
+                                if (totalBytesRead > SafeZipHelper.MAX_TOTAL_BYTES) {
+                                    throw SecurityException("DOCX archive exceeds safe total size.")
+                                }
+                                documentXmlBytes = bytes
+                            }
+                            name.startsWith("word/media/") -> {
+                                val bytes = SafeZipHelper.readBoundedBytes(zip, SafeZipHelper.MAX_ENTRY_BYTES)
+                                totalBytesRead += bytes.size
+                                if (totalBytesRead > SafeZipHelper.MAX_TOTAL_BYTES) {
+                                    throw SecurityException("DOCX archive exceeds safe total size.")
+                                }
+                                val options = BitmapFactory.Options().apply {
+                                    inSampleSize = 2
+                                }
+                                val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+                                if (bitmap != null) {
+                                    val mediaName = name.removePrefix("word/")
+                                    imageMap[mediaName] = bitmap
+                                    imageMap[name] = bitmap
+                                }
                             }
                         }
                         zip.closeEntry()
@@ -109,18 +143,8 @@ class DocxPageRenderer(
                 }
             }
 
-            context.contentResolver.openInputStream(uri)?.use { stream ->
-                ZipInputStream(stream).use { zip ->
-                    var entry = zip.nextEntry
-                    while (entry != null) {
-                        if (entry.name == "word/document.xml") {
-                            parsedElements = parseDocumentXml(zip, rIdToImage).toMutableList()
-                            break
-                        }
-                        zip.closeEntry()
-                        entry = zip.nextEntry
-                    }
-                }
+            documentXmlBytes?.let { bytes ->
+                parsedElements = parseDocumentXml(bytes.inputStream(), rIdToImage).toMutableList()
             }
         } catch (e: Exception) {
             e.printStackTrace()
