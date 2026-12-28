@@ -560,6 +560,16 @@ fun RecentDocListItem(
             MaterialTheme.colorScheme.onSecondaryContainer,
             Icons.Default.Description
         )
+        DocumentType.XLSX -> Triple(
+            MaterialTheme.colorScheme.tertiaryContainer,
+            MaterialTheme.colorScheme.onTertiaryContainer,
+            Icons.Default.Description
+        )
+        DocumentType.PPTX -> Triple(
+            MaterialTheme.colorScheme.primaryContainer,
+            MaterialTheme.colorScheme.onPrimaryContainer,
+            Icons.Default.Description
+        )
         DocumentType.TEXT -> Triple(
             MaterialTheme.colorScheme.tertiaryContainer,
             MaterialTheme.colorScheme.onTertiaryContainer,
