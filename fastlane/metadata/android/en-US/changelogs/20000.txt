@@ -1,8 +1,0 @@
-Papers v2.0.0
-
-- Complete Material 3 Expressive redesign with clean, banner-free screens.
-- Spacious 2-column format grid: PDF, Word, Sheets, Slides, HTML, Text & MD, Images, All files.
-- Signature Lime sliding pill floating navigation bar.
-- Expandable and retractable What's New bottom sheet.
-- Visual Theme preview tiles (Auto, Light, Dark, Black) and live font cards in Settings.
-- Fixed Android 12+ splash icon to match Signature Lime branding.
