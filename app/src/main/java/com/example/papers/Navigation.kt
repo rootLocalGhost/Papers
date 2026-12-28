@@ -312,16 +312,16 @@ private fun FloatingBottomNavigationBar(
     ) {
         Surface(
             modifier = Modifier
-                .widthIn(max = 380.dp)
+                .widthIn(max = 360.dp)
                 .fillMaxWidth()
-                .height(64.dp),
+                .height(68.dp),
             shape = CircleShape,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 4.dp,
-            shadowElevation = 8.dp,
+            tonalElevation = 6.dp,
+            shadowElevation = 6.dp,
             border = BorderStroke(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
             )
         ) {
             BoxWithConstraints(
@@ -335,19 +335,19 @@ private fun FloatingBottomNavigationBar(
                     animationSpec = if (reducedMotion) {
                         ExpressiveMotion.fastSpatialSpec(reducedMotion = true)
                     } else {
-                        spring(dampingRatio = 0.72f, stiffness = 420f)
+                        spring(dampingRatio = 0.68f, stiffness = 400f)
                     },
                     label = "floatingNavIndicatorOffset"
                 )
 
-                // Sliding M3 Expressive active pill indicator
+                // Sliding M3 Expressive Signature Lime active pill indicator
                 Box(
                     modifier = Modifier
                         .offset(x = indicatorOffset)
                         .width(tabWidth)
                         .fillMaxHeight()
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.secondaryContainer)
+                        .background(MaterialTheme.colorScheme.primary)
                 )
 
                 Row(
@@ -358,7 +358,7 @@ private fun FloatingBottomNavigationBar(
                         val selected = selectedTab == tab
                         val contentColor by animateColorAsState(
                             targetValue = if (selected) {
-                                MaterialTheme.colorScheme.onSecondaryContainer
+                                MaterialTheme.colorScheme.onPrimary
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
                             },
@@ -366,11 +366,11 @@ private fun FloatingBottomNavigationBar(
                             label = "floatingNavContentColor"
                         )
                         val iconScale by animateFloatAsState(
-                            targetValue = if (selected) 1.1f else 1f,
+                            targetValue = if (selected) 1.12f else 1f,
                             animationSpec = if (reducedMotion) {
                                 ExpressiveMotion.fastSpatialSpec(reducedMotion = true)
                             } else {
-                                spring(dampingRatio = 0.55f, stiffness = 500f)
+                                spring(dampingRatio = 0.52f, stiffness = 480f)
                             },
                             label = "floatingNavIconScale"
                         )
