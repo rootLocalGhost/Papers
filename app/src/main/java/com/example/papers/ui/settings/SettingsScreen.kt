@@ -23,22 +23,30 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.NewReleases
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,9 +56,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -69,11 +74,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.toClipEntry
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.papers.BuildConfig
@@ -86,7 +93,9 @@ import com.example.papers.model.PaperStyle
 import com.example.papers.model.ThemeMode
 import com.example.papers.model.ViewerLayout
 import com.example.papers.theme.ExpressiveCookieShape
+import com.example.papers.theme.GoogleSansFlexRoundedFamily
 import com.example.papers.theme.LocalHapticsEnabled
+import com.example.papers.theme.PlusJakartaSansFamily
 import com.example.papers.ui.components.ChangelogDialog
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -147,50 +156,38 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .padding(paddingValues),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 112.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            verticalArrangement = Arrangement.spacedBy(22.dp)
         ) {
-            // Appearance — starts immediately with zero banner card
-            item(key = "appearance") {
-                SettingsGroup(title = "Appearance") {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                        Text(
-                            text = "Theme",
-                            style = MaterialTheme.typography.titleSmall
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                            ThemeMode.entries.forEachIndexed { index, mode ->
-                                SegmentedButton(
-                                    selected = settings.themeMode == mode,
-                                    onClick = {
-                                        tick()
-                                        viewModel.updateSettings(settings.copy(themeMode = mode))
-                                    },
-                                    shape = SegmentedButtonDefaults.itemShape(
-                                        index = index,
-                                        count = ThemeMode.entries.size
-                                    ),
-                                    label = {
-                                        Text(
-                                            text = when (mode) {
-                                                ThemeMode.SYSTEM -> "Auto"
-                                                ThemeMode.LIGHT -> "Light"
-                                                ThemeMode.DARK -> "Dark"
-                                                ThemeMode.BLACK -> "Black"
-                                            },
-                                            maxLines = 1
-                                        )
-                                    }
-                                )
-                            }
+            // 1. Visual Theme Mode Cards (banner-free)
+            item(key = "theme_modes") {
+                SectionBlock(title = "Theme", icon = Icons.Rounded.Palette) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        ThemeMode.entries.forEach { mode ->
+                            val selected = settings.themeMode == mode
+                            ThemePreviewTile(
+                                mode = mode,
+                                selected = selected,
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    tick()
+                                    viewModel.updateSettings(settings.copy(themeMode = mode))
+                                }
+                            )
                         }
                     }
+                }
+            }
 
+            // 2. Color & Accent
+            item(key = "color_palette") {
+                TonalCardGroup {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        GroupDivider()
-                        SwitchRow(
+                        ModernSwitchRow(
                             title = "Dynamic colors",
-                            subtitle = "Match wallpaper palette",
+                            subtitle = "Use wallpaper accent colors",
                             checked = settings.useDynamicColors,
                             onCheckedChange = {
                                 tick()
@@ -205,72 +202,141 @@ fun SettingsScreen(
                         exit = fadeOut() + shrinkVertically()
                     ) {
                         Column {
-                            GroupDivider()
-                            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                                Text(
-                                    text = "Accent palette",
-                                    style = MaterialTheme.typography.titleSmall
-                                )
-                                Spacer(modifier = Modifier.height(12.dp))
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                GroupDivider()
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                AccentPalette.entries.forEach { palette ->
+                                    val selected = settings.accentPalette == palette
+                                    val swatchColor = when (palette) {
+                                        AccentPalette.LIME -> Color(0xFFB8F229)
+                                        AccentPalette.INDIGO -> Color(0xFF4F378B)
+                                        AccentPalette.TEAL -> Color(0xFF006874)
+                                        AccentPalette.EMERALD -> Color(0xFF2B6B46)
+                                        AccentPalette.CORAL -> Color(0xFF9C4234)
+                                    }
+                                    Column(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .clickable {
+                                                tick()
+                                                viewModel.updateSettings(settings.copy(accentPalette = palette))
+                                            }
+                                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .clip(ExpressiveCookieShape())
+                                                .background(swatchColor)
+                                                .then(
+                                                    if (selected) {
+                                                        Modifier.border(
+                                                            2.5.dp,
+                                                            MaterialTheme.colorScheme.onSurface,
+                                                            ExpressiveCookieShape()
+                                                        )
+                                                    } else {
+                                                        Modifier
+                                                    }
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            if (selected) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Check,
+                                                    contentDescription = palette.label,
+                                                    tint = if (palette == AccentPalette.LIME) Color(0xFF141F0D) else Color.White,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                        }
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Text(
+                                            text = if (palette == AccentPalette.LIME) "Lime" else palette.label.substringBefore(" "),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (selected) {
+                                                MaterialTheme.colorScheme.onSurface
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 3. Live Typeface Selector Cards
+            item(key = "typography") {
+                SectionBlock(title = "Typography", icon = Icons.Rounded.AutoAwesome) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        FontPreset.entries.forEach { preset ->
+                            val selected = settings.fontPreset == preset
+                            val previewFamily = when (preset) {
+                                FontPreset.GOOGLE_SANS_FLEX_ROUNDED -> GoogleSansFlexRoundedFamily
+                                FontPreset.PAPERS_CURATED -> PlusJakartaSansFamily
+                                FontPreset.SYSTEM -> FontFamily.Default
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(20.dp),
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerLow
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .clickable {
+                                        tick()
+                                        viewModel.updateSettings(settings.copy(fontPreset = preset))
+                                    }
+                            ) {
                                 Row(
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    AccentPalette.entries.forEach { palette ->
-                                        val selected = settings.accentPalette == palette
-                                        val swatchColor = when (palette) {
-                                            AccentPalette.LIME -> Color(0xFFB8F229)
-                                            AccentPalette.INDIGO -> Color(0xFF4F378B)
-                                            AccentPalette.TEAL -> Color(0xFF006874)
-                                            AccentPalette.EMERALD -> Color(0xFF2B6B46)
-                                            AccentPalette.CORAL -> Color(0xFF9C4234)
-                                        }
-                                        Column(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(14.dp))
-                                                .clickable {
-                                                    tick()
-                                                    viewModel.updateSettings(settings.copy(accentPalette = palette))
-                                                }
-                                                .padding(horizontal = 6.dp, vertical = 6.dp),
-                                            horizontalAlignment = Alignment.CenterHorizontally
-                                        ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(38.dp)
-                                                    .clip(ExpressiveCookieShape())
-                                                    .background(swatchColor)
-                                                    .then(
-                                                        if (selected) {
-                                                            Modifier.border(
-                                                                2.dp,
-                                                                MaterialTheme.colorScheme.onSurface,
-                                                                ExpressiveCookieShape()
-                                                            )
-                                                        } else {
-                                                            Modifier
-                                                        }
-                                                    ),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                if (selected) {
-                                                    Icon(
-                                                        imageVector = Icons.Rounded.Check,
-                                                        contentDescription = palette.label,
-                                                        tint = if (palette == AccentPalette.LIME) Color(0xFF141F0D) else Color.White,
-                                                        modifier = Modifier.size(18.dp)
-                                                    )
-                                                }
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = preset.label,
+                                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = previewFamily),
+                                            color = if (selected) {
+                                                MaterialTheme.colorScheme.onPrimaryContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurface
                                             }
-                                            Spacer(modifier = Modifier.height(4.dp))
-                                            Text(
-                                                text = if (palette == AccentPalette.LIME) "Lime" else palette.label.substringBefore(" "),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = if (selected) {
-                                                    MaterialTheme.colorScheme.onSurface
-                                                } else {
-                                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                                }
+                                        )
+                                        Text(
+                                            text = preset.description,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    if (selected) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(28.dp)
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.primary),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Check,
+                                                contentDescription = "Selected",
+                                                tint = MaterialTheme.colorScheme.onPrimary,
+                                                modifier = Modifier.size(16.dp)
                                             )
                                         }
                                     }
@@ -278,359 +344,298 @@ fun SettingsScreen(
                             }
                         }
                     }
-
-                    GroupDivider()
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                        Text(
-                            text = "Font family",
-                            style = MaterialTheme.typography.titleSmall
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                            FontPreset.entries.forEachIndexed { index, preset ->
-                                SegmentedButton(
-                                    selected = settings.fontPreset == preset,
-                                    onClick = {
-                                        tick()
-                                        viewModel.updateSettings(settings.copy(fontPreset = preset))
-                                    },
-                                    shape = SegmentedButtonDefaults.itemShape(
-                                        index = index,
-                                        count = FontPreset.entries.size
-                                    ),
-                                    label = {
-                                        Text(
-                                            text = when (preset) {
-                                                FontPreset.GOOGLE_SANS_FLEX_ROUNDED -> "Google"
-                                                FontPreset.PAPERS_CURATED -> "Jakarta"
-                                                FontPreset.SYSTEM -> "System"
-                                            },
-                                            maxLines = 1
-                                        )
-                                    }
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = settings.fontPreset.description,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
                 }
             }
 
-            // Experience
+            // 4. Experience Toggles
             item(key = "experience") {
-                SettingsGroup(title = "Experience") {
-                    SwitchRow(
-                        title = "Reduced motion",
-                        subtitle = "Minimize spring animations",
-                        checked = settings.reducedMotion,
-                        onCheckedChange = {
-                            tick()
-                            viewModel.updateSettings(settings.copy(reducedMotion = it))
-                        }
-                    )
-                    GroupDivider()
-                    SwitchRow(
-                        title = "Haptic feedback",
-                        subtitle = "Subtle touch vibration",
-                        checked = settings.hapticFeedback,
-                        onCheckedChange = {
-                            tick()
-                            viewModel.updateSettings(settings.copy(hapticFeedback = it))
-                        }
-                    )
-                    GroupDivider()
-                    SwitchRow(
-                        title = "Startup splash",
-                        subtitle = "Show animation on launch",
-                        checked = settings.showSplashScreen,
-                        onCheckedChange = {
-                            tick()
-                            viewModel.updateSettings(settings.copy(showSplashScreen = it))
-                        }
-                    )
+                SectionBlock(title = "Experience", icon = Icons.Rounded.Tune) {
+                    TonalCardGroup {
+                        ModernSwitchRow(
+                            title = "Reduced motion",
+                            subtitle = "Minimize spring animations",
+                            checked = settings.reducedMotion,
+                            onCheckedChange = {
+                                tick()
+                                viewModel.updateSettings(settings.copy(reducedMotion = it))
+                            }
+                        )
+                        GroupDivider()
+                        ModernSwitchRow(
+                            title = "Haptic feedback",
+                            subtitle = "Subtle touch vibration",
+                            checked = settings.hapticFeedback,
+                            onCheckedChange = {
+                                tick()
+                                viewModel.updateSettings(settings.copy(hapticFeedback = it))
+                            }
+                        )
+                        GroupDivider()
+                        ModernSwitchRow(
+                            title = "Startup splash",
+                            subtitle = "Play icon animation on launch",
+                            checked = settings.showSplashScreen,
+                            onCheckedChange = {
+                                tick()
+                                viewModel.updateSettings(settings.copy(showSplashScreen = it))
+                            }
+                        )
+                    }
                 }
             }
 
-            // Export Defaults
+            // 5. Export Defaults using Pill FilterChips
             item(key = "export_defaults") {
-                SettingsGroup(title = "Export defaults") {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                        Text("Format", style = MaterialTheme.typography.titleSmall)
-                        Spacer(modifier = Modifier.height(10.dp))
-                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                            ImageFormat.entries.forEachIndexed { index, fmt ->
-                                SegmentedButton(
-                                    selected = settings.defaultFormat == fmt,
-                                    onClick = {
-                                        tick()
-                                        viewModel.updateSettings(settings.copy(defaultFormat = fmt))
+                SectionBlock(title = "Export defaults", icon = Icons.Rounded.Folder) {
+                    TonalCardGroup {
+                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                            Text("Format", style = MaterialTheme.typography.titleSmall)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ImageFormat.entries.forEach { fmt ->
+                                    FilterChip(
+                                        selected = settings.defaultFormat == fmt,
+                                        onClick = {
+                                            tick()
+                                            viewModel.updateSettings(settings.copy(defaultFormat = fmt))
+                                        },
+                                        label = { Text(fmt.name) },
+                                        shape = CircleShape
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text("Resolution", style = MaterialTheme.typography.titleSmall)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ExportQuality.entries.forEach { quality ->
+                                    FilterChip(
+                                        selected = settings.defaultQuality == quality,
+                                        onClick = {
+                                            tick()
+                                            viewModel.updateSettings(settings.copy(defaultQuality = quality))
+                                        },
+                                        label = { Text("${quality.dpi} DPI") },
+                                        shape = CircleShape
+                                    )
+                                }
+                            }
+                        }
+
+                        if (settings.defaultFormat != ImageFormat.PNG) {
+                            GroupDivider()
+                            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text("Compression quality", style = MaterialTheme.typography.titleSmall)
+                                    Text(
+                                        "${settings.defaultJpegQuality}%",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Slider(
+                                    value = settings.defaultJpegQuality.toFloat(),
+                                    onValueChange = {
+                                        viewModel.updateSettings(
+                                            settings.copy(defaultJpegQuality = it.roundToInt().coerceIn(50, 100))
+                                        )
                                     },
-                                    shape = SegmentedButtonDefaults.itemShape(
-                                        index = index,
-                                        count = ImageFormat.entries.size
-                                    ),
-                                    label = { Text(fmt.name) }
+                                    valueRange = 50f..100f
                                 )
                             }
                         }
-                    }
 
-                    GroupDivider()
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                        Text("Resolution", style = MaterialTheme.typography.titleSmall)
-                        Spacer(modifier = Modifier.height(10.dp))
-                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                            ExportQuality.entries.forEachIndexed { index, quality ->
-                                SegmentedButton(
-                                    selected = settings.defaultQuality == quality,
-                                    onClick = {
-                                        tick()
-                                        viewModel.updateSettings(settings.copy(defaultQuality = quality))
-                                    },
-                                    shape = SegmentedButtonDefaults.itemShape(
-                                        index = index,
-                                        count = ExportQuality.entries.size
-                                    ),
-                                    label = { Text("${quality.dpi} DPI", maxLines = 1) }
-                                )
+                        GroupDivider()
+                        ModernSwitchRow(
+                            title = "Grayscale by default",
+                            subtitle = "Save black-and-white images",
+                            checked = settings.defaultGrayscale,
+                            onCheckedChange = {
+                                tick()
+                                viewModel.updateSettings(settings.copy(defaultGrayscale = it))
                             }
+                        )
+                        GroupDivider()
+                        ModernSwitchRow(
+                            title = "Zero-pad page numbers",
+                            subtitle = "Sort files cleanly (01, 02, 03)",
+                            checked = settings.zeroPadPageNumbers,
+                            onCheckedChange = {
+                                tick()
+                                viewModel.updateSettings(settings.copy(zeroPadPageNumbers = it))
+                            }
+                        )
+                        GroupDivider()
+                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                            OutlinedTextField(
+                                value = settings.defaultSubfolder,
+                                onValueChange = {
+                                    viewModel.updateSettings(settings.copy(defaultSubfolder = it))
+                                },
+                                label = { Text("Subfolder in Pictures/Papers") },
+                                placeholder = { Text("Optional") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
                     }
+                }
+            }
 
-                    if (settings.defaultFormat != ImageFormat.PNG) {
+            // 6. Reader Preferences
+            item(key = "reader") {
+                SectionBlock(title = "Reader", icon = Icons.Rounded.AutoAwesome) {
+                    TonalCardGroup {
+                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                            Text("Default layout", style = MaterialTheme.typography.titleSmall)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ViewerLayout.entries.forEach { layout ->
+                                    FilterChip(
+                                        selected = settings.defaultViewerLayout == layout,
+                                        onClick = {
+                                            tick()
+                                            viewModel.updateSettings(settings.copy(defaultViewerLayout = layout))
+                                        },
+                                        label = { Text(layout.label) },
+                                        shape = CircleShape
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text("Paper style", style = MaterialTheme.typography.titleSmall)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                PaperStyle.entries.forEach { style ->
+                                    FilterChip(
+                                        selected = settings.paperStyle == style,
+                                        onClick = {
+                                            tick()
+                                            viewModel.updateSettings(settings.copy(paperStyle = style))
+                                        },
+                                        label = { Text(style.label.substringAfter(" ")) },
+                                        shape = CircleShape
+                                    )
+                                }
+                            }
+                        }
+
                         GroupDivider()
                         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("Compression quality", style = MaterialTheme.typography.titleSmall)
+                                Text("Text size", style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    "${settings.defaultJpegQuality}%",
+                                    "${settings.textFontSizeSp} sp",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             Slider(
-                                value = settings.defaultJpegQuality.toFloat(),
+                                value = settings.textFontSizeSp.toFloat(),
                                 onValueChange = {
                                     viewModel.updateSettings(
-                                        settings.copy(defaultJpegQuality = it.roundToInt().coerceIn(50, 100))
+                                        settings.copy(textFontSizeSp = it.roundToInt().coerceIn(10, 22))
                                     )
                                 },
-                                valueRange = 50f..100f
+                                valueRange = 10f..22f,
+                                steps = 11
                             )
                         }
-                    }
 
-                    GroupDivider()
-                    SwitchRow(
-                        title = "Grayscale by default",
-                        subtitle = "Export black-and-white images",
-                        checked = settings.defaultGrayscale,
-                        onCheckedChange = {
-                            tick()
-                            viewModel.updateSettings(settings.copy(defaultGrayscale = it))
-                        }
-                    )
-                    GroupDivider()
-                    SwitchRow(
-                        title = "Zero-pad page numbers",
-                        subtitle = "Sort files cleanly (01, 02, 03)",
-                        checked = settings.zeroPadPageNumbers,
-                        onCheckedChange = {
-                            tick()
-                            viewModel.updateSettings(settings.copy(zeroPadPageNumbers = it))
-                        }
-                    )
-                    GroupDivider()
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                        OutlinedTextField(
-                            value = settings.defaultSubfolder,
-                            onValueChange = {
-                                viewModel.updateSettings(settings.copy(defaultSubfolder = it))
-                            },
-                            label = { Text("Subfolder in Pictures/Papers") },
-                            placeholder = { Text("Optional") },
-                            singleLine = true,
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.fillMaxWidth()
+                        GroupDivider()
+                        ModernSwitchRow(
+                            title = "Auto-select all pages",
+                            subtitle = "Select every page in extract mode",
+                            checked = settings.autoSelectAllPages,
+                            onCheckedChange = {
+                                tick()
+                                viewModel.updateSettings(settings.copy(autoSelectAllPages = it))
+                            }
                         )
                     }
                 }
             }
 
-            // Reader Preferences
-            item(key = "reader") {
-                SettingsGroup(title = "Reader") {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                        Text("Default page layout", style = MaterialTheme.typography.titleSmall)
-                        Spacer(modifier = Modifier.height(10.dp))
-                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                            ViewerLayout.entries.forEachIndexed { index, layout ->
-                                SegmentedButton(
-                                    selected = settings.defaultViewerLayout == layout,
-                                    onClick = {
-                                        tick()
-                                        viewModel.updateSettings(settings.copy(defaultViewerLayout = layout))
-                                    },
-                                    shape = SegmentedButtonDefaults.itemShape(
-                                        index = index,
-                                        count = ViewerLayout.entries.size
-                                    ),
-                                    label = { Text(layout.label) }
-                                )
-                            }
-                        }
-                    }
-
-                    GroupDivider()
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                        Text("Paper style", style = MaterialTheme.typography.titleSmall)
-                        Spacer(modifier = Modifier.height(10.dp))
-                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                            PaperStyle.entries.forEachIndexed { index, style ->
-                                SegmentedButton(
-                                    selected = settings.paperStyle == style,
-                                    onClick = {
-                                        tick()
-                                        viewModel.updateSettings(settings.copy(paperStyle = style))
-                                    },
-                                    shape = SegmentedButtonDefaults.itemShape(
-                                        index = index,
-                                        count = PaperStyle.entries.size
-                                    ),
-                                    label = {
-                                        Text(
-                                            text = style.label.substringAfter(" "),
-                                            maxLines = 1
-                                        )
-                                    }
-                                )
-                            }
-                        }
-                    }
-
-                    GroupDivider()
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text("Document text size", style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                "${settings.textFontSizeSp} sp",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Slider(
-                            value = settings.textFontSizeSp.toFloat(),
-                            onValueChange = {
-                                viewModel.updateSettings(
-                                    settings.copy(textFontSizeSp = it.roundToInt().coerceIn(10, 22))
-                                )
-                            },
-                            valueRange = 10f..22f,
-                            steps = 11
-                        )
-                    }
-
-                    GroupDivider()
-                    SwitchRow(
-                        title = "Auto-select all pages",
-                        subtitle = "Select every page in extract mode",
-                        checked = settings.autoSelectAllPages,
-                        onCheckedChange = {
-                            tick()
-                            viewModel.updateSettings(settings.copy(autoSelectAllPages = it))
-                        }
-                    )
-                }
-            }
-
-            // Storage & Reset
+            // 7. Storage
             item(key = "storage") {
-                SettingsGroup(title = "Storage") {
-                    ActionRow(
-                        icon = Icons.Rounded.DeleteSweep,
-                        title = "Clear thumbnail cache",
-                        subtitle = "Free cached page previews",
-                        onClick = {
-                            tick()
-                            showClearConfirmDialog = true
-                        }
-                    )
-                    GroupDivider()
-                    ActionRow(
-                        icon = Icons.Rounded.Restore,
-                        title = "Reset settings",
-                        subtitle = "Restore default preferences",
-                        onClick = {
-                            tick()
-                            showResetConfirmDialog = true
-                        }
-                    )
+                SectionBlock(title = "Storage", icon = Icons.Rounded.DeleteSweep) {
+                    TonalCardGroup {
+                        ActionRow(
+                            icon = Icons.Rounded.DeleteSweep,
+                            title = "Clear thumbnail cache",
+                            subtitle = "Free cached page previews",
+                            onClick = {
+                                tick()
+                                showClearConfirmDialog = true
+                            }
+                        )
+                        GroupDivider()
+                        ActionRow(
+                            icon = Icons.Rounded.Restore,
+                            title = "Reset settings",
+                            subtitle = "Restore default preferences",
+                            onClick = {
+                                tick()
+                                showResetConfirmDialog = true
+                            }
+                        )
+                    }
                 }
             }
 
-            // About — clean list rows only, NO banner or tag cloud
+            // 8. About — clean flat rows (no banner, no tag cloud)
             item(key = "about") {
-                SettingsGroup(title = "About") {
-                    ActionRow(
-                        icon = Icons.Rounded.NewReleases,
-                        title = "Version ${BuildConfig.VERSION_NAME}",
-                        subtitle = "View release notes",
-                        onClick = {
-                            tick()
-                            showChangelogDialog = true
-                        }
-                    )
-                    GroupDivider()
-                    ListItem(
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                        leadingContent = {
-                            Icon(
-                                imageVector = Icons.Rounded.Shield,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        },
-                        headlineContent = { Text("Privacy") },
-                        supportingContent = { Text("100% offline • Zero permissions") }
-                    )
-                    GroupDivider()
-                    ListItem(
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                        leadingContent = {
-                            Icon(
-                                imageVector = Icons.Rounded.Folder,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        },
-                        headlineContent = { Text("Export folder") },
-                        supportingContent = { Text("Pictures/Papers/") }
-                    )
-                    GroupDivider()
-                    ActionRow(
-                        icon = Icons.Rounded.ContentCopy,
-                        title = "Copy device info",
-                        subtitle = "Version, build, and Android SDK",
-                        onClick = {
-                            tick()
-                            val info = "Papers v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})\nAndroid SDK: ${Build.VERSION.SDK_INT}\nDevice: ${Build.MANUFACTURER} ${Build.MODEL}"
-                            coroutineScope.launch {
-                                clipboard.setClipEntry(ClipData.newPlainText("App Info", info).toClipEntry())
-                                snackbarHostState.showSnackbar("Copied device info")
+                SectionBlock(title = "About", icon = Icons.Rounded.NewReleases) {
+                    TonalCardGroup {
+                        ActionRow(
+                            icon = Icons.Rounded.NewReleases,
+                            title = "Version ${BuildConfig.VERSION_NAME}",
+                            subtitle = "Open release notes",
+                            onClick = {
+                                tick()
+                                showChangelogDialog = true
                             }
-                        }
-                    )
+                        )
+                        GroupDivider()
+                        ListItem(
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            leadingContent = {
+                                IconBadge(Icons.Rounded.Shield)
+                            },
+                            headlineContent = { Text("Privacy") },
+                            supportingContent = { Text("100% offline • Zero permissions") }
+                        )
+                        GroupDivider()
+                        ListItem(
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            leadingContent = {
+                                IconBadge(Icons.Rounded.Folder)
+                            },
+                            headlineContent = { Text("Export folder") },
+                            supportingContent = { Text("Pictures/Papers/") }
+                        )
+                        GroupDivider()
+                        ActionRow(
+                            icon = Icons.Rounded.ContentCopy,
+                            title = "Copy device info",
+                            subtitle = "Version, build, and Android SDK",
+                            onClick = {
+                                tick()
+                                val info = "Papers v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})\nAndroid SDK: ${Build.VERSION.SDK_INT}\nDevice: ${Build.MANUFACTURER} ${Build.MODEL}"
+                                coroutineScope.launch {
+                                    clipboard.setClipEntry(ClipData.newPlainText("App Info", info).toClipEntry())
+                                    snackbarHostState.showSnackbar("Copied device info")
+                                }
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -692,24 +697,145 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SettingsGroup(
+private fun ThemePreviewTile(
+    mode: ThemeMode,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val swatchBg = when (mode) {
+        ThemeMode.SYSTEM -> MaterialTheme.colorScheme.surfaceContainerHighest
+        ThemeMode.LIGHT -> Color(0xFFF7F9F4)
+        ThemeMode.DARK -> Color(0xFF0D110A)
+        ThemeMode.BLACK -> Color(0xFF000000)
+    }
+    val swatchIconColor = when (mode) {
+        ThemeMode.SYSTEM -> MaterialTheme.colorScheme.onSurface
+        ThemeMode.LIGHT -> Color(0xFF141F0D)
+        ThemeMode.DARK -> Color(0xFFC3FF38)
+        ThemeMode.BLACK -> Color(0xFFC3FF38)
+    }
+    val icon = when (mode) {
+        ThemeMode.SYSTEM -> Icons.Rounded.BrightnessAuto
+        ThemeMode.LIGHT -> Icons.Rounded.LightMode
+        ThemeMode.DARK -> Icons.Rounded.DarkMode
+        ThemeMode.BLACK -> Icons.Rounded.DarkMode
+    }
+    val label = when (mode) {
+        ThemeMode.SYSTEM -> "Auto"
+        ThemeMode.LIGHT -> "Light"
+        ThemeMode.DARK -> "Dark"
+        ThemeMode.BLACK -> "Black"
+    }
+
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = if (selected) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        },
+        modifier = modifier
+            .clip(RoundedCornerShape(20.dp))
+            .then(
+                if (selected) {
+                    Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(20.dp))
+                } else {
+                    Modifier
+                }
+            )
+            .clickable(onClick = onClick)
+    ) {
+        Column(
+            modifier = Modifier.padding(vertical = 12.dp, horizontal = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(ExpressiveCookieShape())
+                    .background(swatchBg)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), ExpressiveCookieShape()),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = swatchIconColor,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = if (selected) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+private fun SectionBlock(
     title: String,
+    icon: ImageVector,
+    content: @Composable () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(start = 4.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        content()
+    }
+}
+
+@Composable
+private fun TonalCardGroup(
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 4.dp)
+    Surface(
+        shape = RoundedCornerShape(26.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(content = content)
+    }
+}
+
+@Composable
+private fun IconBadge(icon: ImageVector) {
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .clip(ExpressiveCookieShape())
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(18.dp)
         )
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(content = content)
-        }
     }
 }
 
@@ -717,12 +843,12 @@ private fun SettingsGroup(
 private fun GroupDivider() {
     HorizontalDivider(
         modifier = Modifier.padding(horizontal = 16.dp),
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
     )
 }
 
 @Composable
-private fun SwitchRow(
+private fun ModernSwitchRow(
     title: String,
     subtitle: String,
     checked: Boolean,
@@ -740,7 +866,7 @@ private fun SwitchRow(
 
 @Composable
 private fun ActionRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     title: String,
     subtitle: String,
     onClick: () -> Unit
@@ -748,13 +874,7 @@ private fun ActionRow(
     ListItem(
         modifier = Modifier.clickable(onClick = onClick),
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        leadingContent = {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        },
+        leadingContent = { IconBadge(icon) },
         headlineContent = { Text(title, style = MaterialTheme.typography.bodyLarge) },
         supportingContent = { Text(subtitle, style = MaterialTheme.typography.bodySmall) },
         trailingContent = {
