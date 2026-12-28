@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import com.example.papers.model.AccentPalette
 import com.example.papers.model.AppSettings
 import com.example.papers.model.ExportQuality
+import com.example.papers.model.FontPreset
 import com.example.papers.model.ImageFormat
 import com.example.papers.model.PaperStyle
 import com.example.papers.model.ThemeMode
@@ -35,6 +36,7 @@ class SettingsStore private constructor(context: Context) {
             putString("key_theme_mode", newSettings.themeMode.name)
             putBoolean("key_dynamic_colors", newSettings.useDynamicColors)
             putString("key_accent_palette", newSettings.accentPalette.name)
+            putString("key_font_preset", newSettings.fontPreset.name)
             putBoolean("key_reduced_motion", newSettings.reducedMotion)
             putBoolean("key_haptic_feedback", newSettings.hapticFeedback)
             putBoolean("key_show_splash", newSettings.showSplashScreen)
@@ -59,15 +61,19 @@ class SettingsStore private constructor(context: Context) {
 
     private fun loadSettings(): AppSettings {
         val themeMode = enumOrDefault(prefs.getString("key_theme_mode", null), ThemeMode.SYSTEM)
-        val dynamicColors = prefs.getBoolean("key_dynamic_colors", true)
-        val accentPalette = enumOrDefault(prefs.getString("key_accent_palette", null), AccentPalette.INDIGO)
+        val dynamicColors = prefs.getBoolean("key_dynamic_colors", false)
+        val accentPalette = enumOrDefault(prefs.getString("key_accent_palette", null), AccentPalette.LIME)
+        val fontPreset = enumOrDefault(
+            prefs.getString("key_font_preset", null),
+            FontPreset.GOOGLE_SANS_FLEX_ROUNDED
+        )
         val reducedMotion = prefs.getBoolean("key_reduced_motion", false)
         val hapticFeedback = prefs.getBoolean("key_haptic_feedback", true)
         val showSplash = prefs.getBoolean("key_show_splash", true)
         val format = enumOrDefault(prefs.getString("key_default_format", null), ImageFormat.PNG)
         val quality = enumOrDefault(prefs.getString("key_default_quality", null), ExportQuality.HIGH)
         val jpegQuality = prefs.getInt("key_default_jpeg_quality", 90).coerceIn(50, 100)
-        val scalePercent = prefs.getInt("key_default_scale_percent", 100)
+        val scalePercent = prefs.getInt("key_default_scale_percent", 100).coerceIn(25, 100)
         val subfolder = prefs.getString("key_default_subfolder", "") ?: ""
         val defaultGrayscale = prefs.getBoolean("key_default_grayscale", false)
         val zeroPad = prefs.getBoolean("key_zero_pad_pages", true)
@@ -80,6 +86,7 @@ class SettingsStore private constructor(context: Context) {
             themeMode = themeMode,
             useDynamicColors = dynamicColors,
             accentPalette = accentPalette,
+            fontPreset = fontPreset,
             reducedMotion = reducedMotion,
             hapticFeedback = hapticFeedback,
             showSplashScreen = showSplash,
