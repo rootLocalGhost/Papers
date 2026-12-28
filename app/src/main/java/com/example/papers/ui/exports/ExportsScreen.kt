@@ -3,6 +3,7 @@ package com.example.papers.ui.exports
 import android.content.Intent
 import android.text.format.Formatter
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,22 +21,20 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
@@ -65,9 +64,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.papers.model.ExportedImageItem
-import com.example.papers.theme.EmphasizedTypography
 import com.example.papers.theme.ExpressiveCookieShape
-import com.example.papers.theme.ExpressiveShapeTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -91,30 +88,28 @@ fun ExportsScreen(
         topBar = {
             LargeTopAppBar(
                 title = {
+                    val totalBytes = remember(state.items) { state.items.sumOf { it.sizeBytes } }
+                    val formattedTotal = remember(totalBytes) {
+                        Formatter.formatShortFileSize(context, totalBytes)
+                    }
                     Column {
                         Text(
                             text = "Exports",
-                            style = EmphasizedTypography.displaySmall
+                            style = MaterialTheme.typography.headlineLarge
                         )
-                        val totalBytes = remember(state.items) { state.items.sumOf { it.sizeBytes } }
-                        val formattedTotal = remember(totalBytes) {
-                            Formatter.formatShortFileSize(context, totalBytes)
+                        if (state.items.isNotEmpty()) {
+                            Text(
+                                text = "${state.items.size} items • $formattedTotal",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
-                        Text(
-                            text = if (state.items.isEmpty()) {
-                                "Pictures/Papers"
-                            } else {
-                                "${state.items.size} images • $formattedTotal"
-                            },
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                     }
                 },
                 actions = {
-                    FilledTonalIconButton(onClick = { viewModel.loadExports() }) {
+                    IconButton(onClick = { viewModel.loadExports() }) {
                         Icon(
-                            imageVector = Icons.Default.Refresh,
+                            imageVector = Icons.Rounded.Refresh,
                             contentDescription = "Refresh exports"
                         )
                     }
@@ -134,51 +129,39 @@ fun ExportsScreen(
         ) {
             when {
                 state.isLoading -> {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        CircularProgressIndicator()
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            text = "Scanning Pictures/Papers...",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                 }
                 state.items.isEmpty() -> {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(32.dp),
+                            .padding(horizontal = 32.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(88.dp)
+                                .size(76.dp)
                                 .clip(ExpressiveCookieShape())
-                                .background(MaterialTheme.colorScheme.secondaryContainer),
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Default.PhotoLibrary,
+                                imageVector = Icons.Rounded.PhotoLibrary,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.size(40.dp)
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(34.dp)
                             )
                         }
                         Spacer(modifier = Modifier.height(20.dp))
                         Text(
-                            text = "No Exported Images Yet",
-                            style = EmphasizedTypography.headlineSmall,
+                            text = "No exports yet",
+                            style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Convert a PDF, Word, Text, or Image file and save pages to see them here.",
+                            text = "Pages saved to Pictures/Papers appear here.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -187,18 +170,18 @@ fun ExportsScreen(
                             onClick = onBrowseDocuments,
                             shape = CircleShape
                         ) {
-                            Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Go to Documents", style = EmphasizedTypography.labelLarge)
+                            Text("Browse Documents")
                         }
                     }
                 }
                 else -> {
                     LazyVerticalGrid(
-                        columns = GridCells.Adaptive(minSize = 156.dp),
-                        contentPadding = PaddingValues(16.dp),
+                        columns = GridCells.Adaptive(minSize = 152.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 112.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
                         modifier = Modifier.fillMaxSize()
                     ) {
                         items(
@@ -206,15 +189,13 @@ fun ExportsScreen(
                             key = { it.uri.toString() },
                             contentType = { "exported_image" }
                         ) { item ->
-                            ExportedImageCard(
+                            ExportedImageTile(
                                 item = item,
                                 onClick = { viewModel.openPreview(item) },
                                 onShare = {
-                                    val chooser = Intent.createChooser(
-                                        viewModel.createShareIntent(item),
-                                        "Share Image"
+                                    context.startActivity(
+                                        Intent.createChooser(viewModel.createShareIntent(item), "Share Image")
                                     )
-                                    context.startActivity(chooser)
                                 },
                                 onDelete = { pendingDelete = item }
                             )
@@ -238,59 +219,51 @@ fun ExportsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                            .padding(horizontal = 8.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        FilledTonalIconButton(onClick = { viewModel.openPreview(null) }) {
-                            Icon(Icons.Default.Close, contentDescription = "Close preview")
+                        IconButton(onClick = { viewModel.openPreview(null) }) {
+                            Icon(Icons.Rounded.Close, contentDescription = "Close preview")
                         }
-                        Text(
-                            text = item.displayName,
-                            style = EmphasizedTypography.titleSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(horizontal = 12.dp)
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilledTonalIconButton(
-                                onClick = {
-                                    val chooser = Intent.createChooser(
-                                        viewModel.createShareIntent(item),
-                                        "Share Image"
-                                    )
-                                    context.startActivity(chooser)
-                                }
-                            ) {
-                                Icon(Icons.Default.Share, contentDescription = "Share")
-                            }
-                            FilledTonalIconButton(onClick = { pendingDelete = item }) {
-                                Icon(
-                                    Icons.Default.DeleteOutline,
-                                    contentDescription = "Delete",
-                                    tint = MaterialTheme.colorScheme.error
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = item.displayName,
+                                style = MaterialTheme.typography.titleMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "${item.width}×${item.height} • ${Formatter.formatShortFileSize(context, item.sizeBytes)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                context.startActivity(
+                                    Intent.createChooser(viewModel.createShareIntent(item), "Share Image")
                                 )
                             }
+                        ) {
+                            Icon(Icons.Rounded.Share, contentDescription = "Share")
+                        }
+                        IconButton(onClick = { pendingDelete = item }) {
+                            Icon(
+                                Icons.Rounded.DeleteOutline,
+                                contentDescription = "Delete",
+                                tint = MaterialTheme.colorScheme.error
+                            )
                         }
                     }
-
-                    Box(
+                    AsyncImage(
+                        model = ImageRequest.Builder(context).data(item.uri).crossfade(true).build(),
+                        contentDescription = item.displayName,
+                        contentScale = ContentScale.Fit,
                         modifier = Modifier
-                            .fillMaxSize()
-                            .padding(16.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AsyncImage(
-                            model = item.uri,
-                            contentDescription = item.displayName,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clip(MaterialTheme.shapes.large)
-                        )
-                    }
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .padding(16.dp)
+                    )
                 }
             }
         }
@@ -299,119 +272,92 @@ fun ExportsScreen(
     pendingDelete?.let { item ->
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
-            shape = MaterialTheme.shapes.extraLarge,
-            title = {
-                Text("Delete Exported Image?", style = EmphasizedTypography.headlineSmall)
-            },
-            text = {
-                Text("Remove \"${item.displayName}\" from device storage? This cannot be undone.")
-            },
+            shape = RoundedCornerShape(28.dp),
+            title = { Text("Delete image?") },
+            text = { Text("Remove ${item.displayName} from Pictures/Papers?") },
             confirmButton = {
                 Button(
                     onClick = {
                         viewModel.deleteItem(item.uri)
                         pendingDelete = null
                     },
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
-                    )
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    shape = CircleShape
                 ) {
                     Text("Delete")
                 }
             },
             dismissButton = {
-                TextButton(
-                    onClick = { pendingDelete = null },
-                    shape = CircleShape
-                ) {
-                    Text("Cancel")
-                }
+                TextButton(onClick = { pendingDelete = null }) { Text("Cancel") }
             }
         )
     }
 }
 
 @Composable
-private fun ExportedImageCard(
+private fun ExportedImageTile(
     item: ExportedImageItem,
     onClick: () -> Unit,
     onShare: () -> Unit,
     onDelete: () -> Unit
 ) {
     val context = LocalContext.current
-    val sizeText = remember(item.sizeBytes) { Formatter.formatShortFileSize(context, item.sizeBytes) }
-
-    Card(
-        onClick = onClick,
-        shape = ExpressiveShapeTokens.LargeIncreased,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        modifier = Modifier.fillMaxWidth()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
     ) {
-        Column(modifier = Modifier.padding(8.dp)) {
-            val imageRequest = remember(item.uri) {
-                ImageRequest.Builder(context)
-                    .data(item.uri)
-                    .size(720)
-                    .crossfade(true)
-                    .build()
-            }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(0.82f)
+                .clip(RoundedCornerShape(18.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+        ) {
             AsyncImage(
-                model = imageRequest,
+                model = ImageRequest.Builder(context)
+                    .data(item.uri)
+                    .crossfade(true)
+                    .build(),
                 contentDescription = item.displayName,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(0.82f)
-                    .clip(MaterialTheme.shapes.medium)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                modifier = Modifier.fillMaxSize()
             )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = item.displayName,
-                style = EmphasizedTypography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 4.dp)
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = sizeText,
+                    text = item.displayName,
                     style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = Formatter.formatShortFileSize(context, item.sizeBytes),
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Row {
-                    IconButton(
-                        onClick = onShare,
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Share,
-                            contentDescription = "Share ${item.displayName}",
-                            modifier = Modifier.size(18.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    IconButton(
-                        onClick = onDelete,
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.DeleteOutline,
-                            contentDescription = "Delete ${item.displayName}",
-                            modifier = Modifier.size(18.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
+            }
+            IconButton(onClick = onShare, modifier = Modifier.size(32.dp)) {
+                Icon(
+                    imageVector = Icons.Rounded.Share,
+                    contentDescription = "Share",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+            IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
+                Icon(
+                    imageVector = Icons.Rounded.DeleteOutline,
+                    contentDescription = "Delete",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp)
+                )
             }
         }
     }
