@@ -35,16 +35,21 @@ class MainActivity : ComponentActivity() {
             val settingsStore = remember { SettingsStore.getInstance(applicationContext) }
             val appSettings by settingsStore.settings.collectAsStateWithLifecycle()
 
+            val systemDark = isSystemInDarkTheme()
             val isDark = when (appSettings.themeMode) {
-                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.SYSTEM -> systemDark
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
+                ThemeMode.BLACK -> true
             }
+            val isBlack = appSettings.themeMode == ThemeMode.BLACK
 
             PapersTheme(
                 darkTheme = isDark,
+                blackMode = isBlack,
                 dynamicColor = appSettings.useDynamicColors,
                 accentPalette = appSettings.accentPalette,
+                fontPreset = appSettings.fontPreset,
                 reducedMotion = appSettings.reducedMotion,
                 hapticsEnabled = appSettings.hapticFeedback
             ) {
