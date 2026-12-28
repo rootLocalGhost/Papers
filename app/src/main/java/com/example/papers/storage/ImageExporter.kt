@@ -16,6 +16,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
+import com.example.papers.engine.SafeZipHelper
 import com.example.papers.model.ConversionSettings
 import com.example.papers.model.ExportedImageItem
 import com.example.papers.model.ImageFormat
@@ -49,8 +50,9 @@ class ImageExporter(private val context: Context) {
         val cleanDocName = cleanFileName(docFileName)
         val savedUris = mutableListOf<Uri>()
 
-        val subfolder = if (settings.customSubfolder.isNotBlank()) {
-            "Papers/${settings.customSubfolder.trim('/', ' ')}"
+        val cleanSubfolder = SafeZipHelper.sanitizeSubfolderPath(settings.customSubfolder)
+        val subfolder = if (cleanSubfolder.isNotBlank()) {
+            "Papers/$cleanSubfolder"
         } else {
             "Papers"
         }
@@ -170,8 +172,9 @@ class ImageExporter(private val context: Context) {
     ): ExportResult {
         val cleanDocName = cleanFileName(docFileName)
         val savedUris = mutableListOf<Uri>()
-        val subfolder = if (settings.customSubfolder.isNotBlank()) {
-            "Papers/${settings.customSubfolder.trim('/', ' ')}"
+        val cleanSubfolder = SafeZipHelper.sanitizeSubfolderPath(settings.customSubfolder)
+        val subfolder = if (cleanSubfolder.isNotBlank()) {
+            "Papers/$cleanSubfolder"
         } else {
             "Papers"
         }
