@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v1.1.0-B8F229?style=for-the-badge&logo=android&logoColor=141F0D" alt="Version 1.1.0"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v2.0.0-B8F229?style=for-the-badge&logo=android&logoColor=141F0D" alt="Version 2.0.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-3B6300?style=for-the-badge&logo=open-source-initiative&logoColor=white" alt="License PolyForm Noncommercial 1.0.0"></a>
   <a href="https://developer.android.com/about/versions/10"><img src="https://img.shields.io/badge/platform-Android%2010%2B%20(API%2029--36)-141F0D?style=for-the-badge&logo=android&logoColor=C3FF38" alt="Android Platform"></a>
   <a href=".github/workflows/ci.yml"><img src="https://img.shields.io/badge/CI-Gradle%20%26%20Lint-1E7E34?style=for-the-badge&logo=github-actions&logoColor=white" alt="CI Status"></a>

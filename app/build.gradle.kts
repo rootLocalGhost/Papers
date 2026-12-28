@@ -8,8 +8,8 @@ plugins {
 // Easy Android Version Management
 // Update only these four values for each release.
 // =============================================================================
-val appVersionMajor = 1
-val appVersionMinor = 1
+val appVersionMajor = 2
+val appVersionMinor = 0
 val appVersionPatch = 0
 val appVersionCode = (appVersionMajor * 10000) + (appVersionMinor * 100) + appVersionPatch
 val appVersionName = "$appVersionMajor.$appVersionMinor.$appVersionPatch"

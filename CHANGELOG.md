@@ -5,6 +5,18 @@ All notable changes to **Papers** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-28
+
+### Added & Redesigned
+- **Ground-Up Material 3 Expressive Redesign**: Removed banner cards on Home, Settings top, and About for a calm, high-clarity interface.
+- **2-Column Format Grid**: Larger tactile cards on Home for PDF, Word, Sheets, Slides, HTML, Text & MD, Images, and All files.
+- **Signature Lime Sliding Pill Navbar**: M3 Expressive floating bottom bar with spring-animated lime active indicator and icon scale bounce.
+- **Expandable Changelog Bottom Sheet**: Replaced the popup dialog with a draggable `ModalBottomSheet` inside Settings.
+- **Modern Settings Controls**: Visual Theme preview tiles (`Auto`, `Light`, `Dark`, `Black`), live typeface preview cards, pill `FilterChip` selectors, and expressive icon badges.
+
+### Fixed
+- **OS Splash Logo Colors**: Replaced static `@android:color/system_accent*` colors in `ic_splash_icon.xml` (light and night) with Signature Lime logo colors.
+
 ## [1.1.0] - 2026-12-28
 
 ### Added

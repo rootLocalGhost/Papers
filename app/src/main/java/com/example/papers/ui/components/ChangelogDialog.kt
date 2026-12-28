@@ -33,6 +33,18 @@ data class ChangelogRelease(
 
 private val bundledReleases = listOf(
     ChangelogRelease(
+        version = "v2.0.0",
+        date = "2026-12-28",
+        highlights = listOf(
+            "Complete Material 3 Expressive redesign with zero banner clutter.",
+            "2-column expressive Home format grid (PDF, Word, Sheets, Slides, HTML, Text, Images, All files).",
+            "Signature Lime sliding pill floating navigation bar with spring physics.",
+            "Expandable and retractable What's New bottom sheet.",
+            "Modern Settings controls with visual theme preview tiles and live typeface cards.",
+            "Fixed Android 12+ splash icon to match Signature Lime branding."
+        )
+    ),
+    ChangelogRelease(
         version = "v1.1.0",
         date = "2026-12-28",
         highlights = listOf(
