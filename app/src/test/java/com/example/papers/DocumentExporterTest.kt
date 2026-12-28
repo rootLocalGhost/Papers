@@ -51,6 +51,8 @@ class DocumentExporterTest {
     fun testDocumentTypeLabels() {
         assertEquals("PDF", DocumentType.PDF.displayLabel)
         assertEquals("Word", DocumentType.DOCX.displayLabel)
+        assertEquals("Spreadsheet", DocumentType.XLSX.displayLabel)
+        assertEquals("Presentation", DocumentType.PPTX.displayLabel)
         assertEquals("Text / MD", DocumentType.TEXT.displayLabel)
         assertEquals("HTML", DocumentType.HTML.displayLabel)
         assertEquals("Image", DocumentType.IMAGE.displayLabel)
@@ -59,7 +61,8 @@ class DocumentExporterTest {
     @Test
     fun testAppSettingsDefaults() {
         val appSettings = AppSettings()
-        assertEquals(AccentPalette.INDIGO, appSettings.accentPalette)
+        assertEquals(AccentPalette.LIME, appSettings.accentPalette)
+        assertFalse(appSettings.useDynamicColors)
         assertEquals(ViewerLayout.GRID, appSettings.defaultViewerLayout)
         assertEquals(PaperStyle.CRISP_WHITE, appSettings.paperStyle)
         assertEquals(14, appSettings.textFontSizeSp)
