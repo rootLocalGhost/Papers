@@ -5,6 +5,25 @@ All notable changes to **Papers** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-28
+
+### Added
+- **Signature Lime Theme & Black Mode**: Default Signature Lime palette (`useDynamicColors = false`) with `System`, `Light`, `Dark`, and pure `Black` (AMOLED) modes. Users can enable Dynamic Colors in Settings.
+- **Bundled Offline Fonts**: Local TTF files in `app/src/main/res/font/` for `Google Sans Flex Rounded` (default), `Plus Jakarta Sans`, `Inter`, and `JetBrains Mono`, plus a `System Font` option.
+- **XLSX & PPTX Renderers**: Offline single-pass parsers and renderers for Excel spreadsheets (`.xlsx`/`.xls`) and PowerPoint slides (`.pptx`/`.ppt`).
+- **Sandboxed HTML WebView**: Renders `.html`/`.htm` files as web pages with JavaScript, file access, content access, and network loading disabled.
+- **Reader-First Viewer & Quick Editing**: Documents open in Reader mode first with an **Extract Images** button, live **Quick Text Editor** (`Save Copy`), **Page Markup** (Pen, Highlighter, Text Notes), and page reorder/remove actions.
+- **In-App Changelog**: Tap **What's New** in Settings to view release history inside the app.
+- **One-Command Dependency Update**: Added `scripts/update-deps.ps1` and `scripts/update-deps.sh`.
+- **Easy Version Management & APK-Only Guardrail**: Centralized version constants in `app/build.gradle.kts`, enabled R8 minification/shrinking for release APKs, and blocked AAB `bundle*` tasks.
+
+### Fixed & Improved
+- **Security**: Added `SafeZipHelper` with entry count limits, size caps, Zip Slip checks, and XXE protection for DOCX, XLSX, and PPTX.
+- **Security**: Sanitized export subfolder names in `ImageExporter.kt` to block path traversal (`../`).
+- **Performance**: Converted `DocxPageRenderer` to single-pass ZIP reading instead of reading the archive twice.
+- **Performance**: Removed the 35-color `animateColorScheme` loop in `Theme.kt`.
+- **Design**: Updated launcher icon, Android 12+ splash themes, Compose splash screen, and animated `assets/papers-hero.svg` (removed version badge).
+
 ## [1.0.0] - 2026-11-30
 
 ### Added

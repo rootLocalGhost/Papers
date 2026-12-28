@@ -3,11 +3,11 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v1.0.0-0D9488?style=for-the-badge&logo=android&logoColor=white" alt="Version 1.0.0"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-059669?style=for-the-badge&logo=open-source-initiative&logoColor=white" alt="License PolyForm Noncommercial 1.0.0"></a>
-  <a href="https://developer.android.com/about/versions/10"><img src="https://img.shields.io/badge/platform-Android%2010%2B%20(API%2029--36)-0EA5E9?style=for-the-badge&logo=android" alt="Android Platform"></a>
-  <a href=".github/workflows/ci.yml"><img src="https://img.shields.io/badge/CI-Gradle%20%26%20Lint-10B981?style=for-the-badge&logo=github-actions&logoColor=white" alt="CI Status"></a>
-  <a href="docs/PRIVACY_AND_SECURITY.md"><img src="https://img.shields.io/badge/privacy-100%25%20offline%20%E2%80%A2%200%20permissions-14B8A6?style=for-the-badge&logo=shield" alt="Privacy First"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v1.1.0-B8F229?style=for-the-badge&logo=android&logoColor=141F0D" alt="Version 1.1.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-3B6300?style=for-the-badge&logo=open-source-initiative&logoColor=white" alt="License PolyForm Noncommercial 1.0.0"></a>
+  <a href="https://developer.android.com/about/versions/10"><img src="https://img.shields.io/badge/platform-Android%2010%2B%20(API%2029--36)-141F0D?style=for-the-badge&logo=android&logoColor=C3FF38" alt="Android Platform"></a>
+  <a href=".github/workflows/ci.yml"><img src="https://img.shields.io/badge/CI-Gradle%20%26%20Lint-1E7E34?style=for-the-badge&logo=github-actions&logoColor=white" alt="CI Status"></a>
+  <a href="docs/PRIVACY_AND_SECURITY.md"><img src="https://img.shields.io/badge/privacy-100%25%20offline%20%E2%80%A2%200%20permissions-253614?style=for-the-badge&logo=shield&logoColor=C3FF38" alt="Privacy First"></a>
 </p>
 
 ---
@@ -108,6 +108,33 @@ Papers (Android App)
 - **Navigation**: `androidx.navigation3:navigation3-ui:1.0.1` & `navigation3-runtime`
 - **Image Loading**: `io.coil-kt:coil-compose:2.6.0`
 - **Concurrency**: `kotlinx-coroutines:1.10.2`
+
+---
+
+## 📱 Screenshots
+
+<p align="center">
+  <img src="assets/screenshots/home.png" alt="Papers Home Screen" width="30%" />
+  <img src="assets/screenshots/export.png" alt="Papers Export Screen" width="30%" />
+  <img src="assets/screenshots/settings.png" alt="Papers Settings Screen" width="30%" />
+</p>
+
+---
+
+## 🛠️ Build & Update Commands
+
+```powershell
+# Windows: Build release APK only (no AAB)
+.\gradlew.bat test lintDebug assembleRelease
+
+# Windows: Update Gradle wrapper and verify dependencies in one command
+.\scripts\update-deps.ps1
+```
+
+```bash
+# macOS / Linux: Update Gradle wrapper and verify dependencies in one command
+./scripts/update-deps.sh
+```
 
 ---
 
