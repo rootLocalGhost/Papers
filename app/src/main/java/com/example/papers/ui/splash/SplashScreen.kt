@@ -25,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.unit.dp
-import com.example.papers.theme.EmphasizedTypography
 import com.example.papers.ui.components.DynamicAppIcon
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -34,22 +33,14 @@ import kotlinx.coroutines.launch
 fun SplashScreen(
     onSplashFinished: () -> Unit
 ) {
-    // Fan progress for background sheets: 0f (stacked behind main card) -> 1f (fanned outward to -7deg and +4deg)
     val fanProgress = remember { Animatable(0f) }
-
-    // Fade and scale progress for rendered mountain/sun image frame: 0f -> 1f
     val imageFrameProgress = remember { Animatable(0f) }
-
-    // Overall splash screen scale and alpha entry (start visible for seamless OS splash handoff)
-    val overallScale = remember { Animatable(0.88f) }
-    val overallAlpha = remember { Animatable(0.92f) }
+    val overallScale = remember { Animatable(0.90f) }
+    val overallAlpha = remember { Animatable(0.94f) }
 
     LaunchedEffect(Unit) {
         launch {
-            overallAlpha.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(durationMillis = 400)
-            )
+            overallAlpha.animateTo(1f, tween(durationMillis = 320))
         }
         launch {
             overallScale.animateTo(
@@ -61,26 +52,18 @@ fun SplashScreen(
             )
         }
         launch {
-            // Background document sheets fan outward from behind the main card
             fanProgress.animateTo(
                 targetValue = 1f,
-                animationSpec = spring(
-                    dampingRatio = 0.65f,
-                    stiffness = 220f
-                )
+                animationSpec = spring(dampingRatio = 0.65f, stiffness = 240f)
             )
         }
         launch {
-            // Rendered mountain/sun frame smoothly fades and scales in
             imageFrameProgress.animateTo(
                 targetValue = 1f,
-                animationSpec = spring(
-                    dampingRatio = 0.75f,
-                    stiffness = 250f
-                )
+                animationSpec = spring(dampingRatio = 0.78f, stiffness = 260f)
             )
         }
-        delay(1400)
+        delay(1100)
         onSplashFinished()
     }
 
@@ -98,20 +81,20 @@ fun SplashScreen(
                 .alpha(overallAlpha.value)
         ) {
             DynamicAppIcon(
-                modifier = Modifier.size(160.dp),
+                modifier = Modifier.size(152.dp),
                 animate = false,
                 showContainer = true,
                 backSheetRotationOverride = -7f * fanProgress.value,
                 middleSheetRotationOverride = 4f * fanProgress.value,
                 imageFrameAlphaOverride = imageFrameProgress.value,
-                imageFrameScaleOverride = 0.5f + (0.5f * imageFrameProgress.value)
+                imageFrameScaleOverride = 0.55f + (0.45f * imageFrameProgress.value)
             )
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             Text(
                 text = "Papers",
-                style = EmphasizedTypography.displayMedium,
+                style = MaterialTheme.typography.displayMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
 
@@ -119,12 +102,12 @@ fun SplashScreen(
 
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.secondaryContainer
+                color = MaterialTheme.colorScheme.primaryContainer
             ) {
                 Text(
-                    text = "Document to Image Converter",
-                    style = EmphasizedTypography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    text = "Document Viewer & Extractor",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                 )
             }
