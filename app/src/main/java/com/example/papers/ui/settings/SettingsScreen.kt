@@ -35,6 +35,7 @@ import androidx.compose.material.icons.automirrored.filled.Article
 import androidx.compose.material.icons.filled.Cached
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.ColorLens
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteSweep
@@ -105,7 +106,10 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.papers.BuildConfig
 import com.example.papers.model.AccentPalette
+import com.example.papers.model.FontPreset
+import com.example.papers.ui.components.ChangelogDialog
 import com.example.papers.model.ExportQuality
 import com.example.papers.model.ImageFormat
 import com.example.papers.model.PaperStyle
@@ -135,6 +139,7 @@ fun SettingsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    var showChangelogDialog by remember { mutableStateOf(false) }
 
     fun performHaptic() {
         if (hapticsEnabled) {
@@ -328,6 +333,7 @@ fun SettingsScreen(
                                                     ThemeMode.SYSTEM -> Icons.Default.SettingsSuggest
                                                     ThemeMode.LIGHT -> Icons.Default.WbSunny
                                                     ThemeMode.DARK -> Icons.Default.NightsStay
+                                                    ThemeMode.BLACK -> Icons.Default.DarkMode
                                                 },
                                                 contentDescription = null,
                                                 modifier = Modifier.size(18.dp)
@@ -339,6 +345,7 @@ fun SettingsScreen(
                                                     ThemeMode.SYSTEM -> "System"
                                                     ThemeMode.LIGHT -> "Light"
                                                     ThemeMode.DARK -> "Dark"
+                                                    ThemeMode.BLACK -> "Black"
                                                 }
                                             )
                                         }
@@ -405,6 +412,7 @@ fun SettingsScreen(
                                         AccentPalette.entries.forEach { palette ->
                                             val selected = settings.accentPalette == palette
                                             val swatchColor = when (palette) {
+                                                AccentPalette.LIME -> Color(0xFFB8F229)
                                                 AccentPalette.INDIGO -> Color(0xFF4F378B)
                                                 AccentPalette.TEAL -> Color(0xFF006874)
                                                 AccentPalette.EMERALD -> Color(0xFF2B6B46)
@@ -443,7 +451,7 @@ fun SettingsScreen(
                                                         Icon(
                                                             imageVector = Icons.Default.Check,
                                                             contentDescription = palette.label,
-                                                            tint = Color.White,
+                                                            tint = if (palette == AccentPalette.LIME) Color(0xFF141F0D) else Color.White,
                                                             modifier = Modifier.size(20.dp)
                                                         )
                                                     }
@@ -459,6 +467,48 @@ fun SettingsScreen(
                                     }
                                 }
                             }
+
+                            HorizontalDivider(
+                                modifier = Modifier.padding(vertical = 12.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                            )
+
+                            Text(
+                                text = "Font Family",
+                                style = EmphasizedTypography.titleSmall
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                                FontPreset.entries.forEachIndexed { index, preset ->
+                                    SegmentedButton(
+                                        selected = settings.fontPreset == preset,
+                                        onClick = {
+                                            performHaptic()
+                                            viewModel.updateSettings(settings.copy(fontPreset = preset))
+                                        },
+                                        shape = SegmentedButtonDefaults.itemShape(
+                                            index = index,
+                                            count = FontPreset.entries.size
+                                        ),
+                                        label = {
+                                            Text(
+                                                text = when (preset) {
+                                                    FontPreset.GOOGLE_SANS_FLEX_ROUNDED -> "Google"
+                                                    FontPreset.PAPERS_CURATED -> "Jakarta"
+                                                    FontPreset.SYSTEM -> "System"
+                                                },
+                                                maxLines = 1
+                                            )
+                                        }
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = settings.fontPreset.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
 
                             HorizontalDivider(
                                 modifier = Modifier.padding(vertical = 12.dp),
@@ -1105,17 +1155,18 @@ fun SettingsScreen(
                                         style = EmphasizedTypography.titleLarge
                                     )
                                     Text(
-                                        text = "Version 1.0.0 • Material 3 Expressive",
+                                        text = "Version ${BuildConfig.VERSION_NAME} • Material 3 Expressive",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                                 Surface(
                                     shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.primaryContainer
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    modifier = Modifier.clickable { showChangelogDialog = true }
                                 ) {
                                     Text(
-                                        text = "v1.0",
+                                        text = "What's New",
                                         style = EmphasizedTypography.labelSmall,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -1203,7 +1254,7 @@ fun SettingsScreen(
                             OutlinedButton(
                                 onClick = {
                                     performHaptic()
-                                    val appInfo = "Papers v1.0.0 (Build 1)\nAndroid SDK: ${Build.VERSION.SDK_INT}\nDevice: ${Build.MANUFACTURER} ${Build.MODEL}"
+                                    val appInfo = "Papers v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})\nAndroid SDK: ${Build.VERSION.SDK_INT}\nDevice: ${Build.MANUFACTURER} ${Build.MODEL}"
                                     coroutineScope.launch {
                                         clipboard.setClipEntry(ClipData.newPlainText("App Info", appInfo).toClipEntry())
                                         snackbarHostState.showSnackbar("App & device info copied to clipboard")
@@ -1314,6 +1365,10 @@ fun SettingsScreen(
                 }
             }
         )
+    }
+
+    if (showChangelogDialog) {
+        ChangelogDialog(onDismiss = { showChangelogDialog = false })
     }
 }
 
