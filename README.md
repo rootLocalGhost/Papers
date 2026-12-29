@@ -114,9 +114,10 @@ Papers (Android App)
 ## 📱 Screenshots
 
 <p align="center">
-  <img src="assets/screenshots/home.png" alt="Papers Home Screen" width="30%" />
-  <img src="assets/screenshots/export.png" alt="Papers Export Screen" width="30%" />
-  <img src="assets/screenshots/settings.png" alt="Papers Settings Screen" width="30%" />
+  <img src="assets/screenshots/home.png" alt="Papers Home Screen" width="24%" />
+  <img src="assets/screenshots/export.png" alt="Papers Export Screen" width="24%" />
+  <img src="assets/screenshots/settings.png" alt="Papers Settings Screen" width="24%" />
+  <img src="assets/screenshots/working.png" alt="Papers Settings Screen" width="24%" />
 </p>
 
 ---
